@@ -321,16 +321,60 @@
  *    jak bieżący dzień;
  *  - monitor „X/Y" nie liczy osób z dolaczyl > S.data (spójność
  *    z listą: kafel takiej osoby nie istnieje w tamtym dniu).
+ *
+ * r43 (zgłoszenie właściciela z nocy 28/29.11.2026: „dodałem dziś jedno
+ * nazwisko jako obecny, a po zapisie widać duchy — obecności z poprzednich
+ * dni; wczorajszy wpis ma dzisiejszy timestamp; w takiej formie apka nie
+ * nadaje się do użycia"). Odtworzenie na PRAWDZIWYM backendzie v0.2.8
+ * (repro r43): zbudujStanDnia porównywał tylko MIESIĄC, więc po jednym
+ * zapisie „stan dnia" = wszyscy obecni całego miesiąca (13 zielonych
+ * z 1 tapa), a 3 tapy na ducha nic nie dawały. Arkusz był cały czas
+ * poprawny — błąd siedział w odpowiedzi serwera. Naprawa po obu stronach:
+ *  - backend v0.2.9 (B1 dokładny dzień, B2 pełny skan usuwania i kasowanie
+ *    wszystkich duplikatów wiersza, B3 mapa ze wszystkich miesięcy —
+ *    granica miesiąca);
+ *  - FRONTEND sam się broni także ze starym serwerem: jeśli stanDnia
+ *    zawiera kogoś, kogo nie ma w mapie dni z TEJ SAMEJ odpowiedzi
+ *    (zbudujStan v0.2.8 liczy dni poprawnie), bierzemy dzień z mapy i
+ *    pokazujemy baner „serwer ma błąd stanu dnia" (S.serwerZDuchami);
+ *    GRANICA MIESIĄCA: v0.2.6–v0.2.8 odsyłały w mapie tylko bieżący
+ *    miesiąc serwera, więc 1.12 dzień 30.11 nie ma w mapie klucza i nie
+ *    ma się z czym porównać (repro_granica_miesiaca: jeden tap → 14
+ *    duchów bez banera). Wtedy punktem odniesienia jest dzień PUSTY
+ *    z efektem tej własnej operacji (dzienZOperacji);
+ *  - „dziś" to DZIŚ URZĄDZENIA (kalendarz trenera), nie serwera: między
+ *    północą a późniejszą strefą serwera apka otwierała się na wczoraj
+ *    i pierwszy tap lądował pod wczorajszą datą z dzisiejszym timestampem;
+ *  - PÓŁNOC pod aktywnej pracy: r42 przeskakiwało na dziś bez słowa —
+ *    siatka bielała w trakcie odhaczania. Teraz: trener, który tapnął
+ *    w ciągu ostatnich AKTYWNOSC_MS (30 min), ZOSTAJE na przeglądanym
+ *    dniu i dostaje baner „Kalendarz: 29.11 · lista: 28.11 — zapisy
+ *    trafiają na 28.11 [Przejdź na dziś]"; nieaktywny (apka od wczoraj)
+ *    — przeskok jak w r42, ale z widocznym komunikatem (toastPolnoc);
+ *  - tap tuż po północy (przed tickiem automatu) najpierw przerysowuje
+ *    listę (pomarańczowa data + baner), dopiero leci pod DZIEŃ Z POLA;
+ *  - testy kontraktowe (scripts/mock_gas_w_przegladarce.py): prawdziwy
+ *    app.js + prawdziwy plik .gs w jednej stronie — dotąd frontend
+ *    testowała wyłącznie ręcznie napisana imitacja API, która „z
+ *    założenia" odpowiadała poprawnie, więc tej wady żaden test nie widział.
  * ================================================================= */
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.2';
+var WERSJA_UI = 'v0.6.3';
 
 /* r25: najstarsza wersja API (Apps Script), z jaką ta strona umie
  * współpracować. v0.2.4 = akcje grup (dodajGrupe/edytujGrupe/usunGrupe);
  * starszy serwer je odrzuci (NIEZNANA_AKCJA). */
 var MIN_WERSJA_API = 'v0.2.4';
+
+/* r43: jak długo trener po ostatnim tapnięciu uchodzi za PRACUJĄCEGO na
+ * przeglądanym dniu. Minęła północ, a on tapnął przed chwila → NIE
+ * wyrywamy mu listy spod ręki (r42 przeskakiwało na dziś bez słowa —
+ * siatka bielała w trakcie odhaczania); zostaje na swoim dniu i dostaje
+ * baner z wyjaśnieniem. Apka otwarta od wczoraj (ostatni tap dawno temu)
+ * → przeskok na dziś jak w r42, ale z widocznym komunikatem. */
+var AKTYWNOSC_MS = 30 * 60 * 1000;
 
 /** Porównanie wersji „vX.Y.Z" → -1 | 0 | 1 (liczbowo, nie leksykalnie). */
 function porownajWersje(a, b) {
@@ -471,6 +515,78 @@ function banerPauzy() {
     '</div>';
 }
 
+/* r43: baner STAREGO SERWERA. Backend v0.2.8 zwracał po każdym zapisie
+ * „stan dnia" = wszyscy obecni całego miesiąca (duchy). Strona teraz
+ * wykrywa to po treści odpowiedzi (wysylaKolejke: dzień z mapy wygrywa),
+ * więc lista jest poprawna od razu — ale właściciel ma wiedzieć, że serwer
+ * wymaga aktualizacji do v0.2.9. Znika sam po wdrożeniu nowego backendu.
+ * r43 (granica miesiąca): baner widać od zalogowania na serwerze v0.2.8
+ * (ta wersja MA ten błąd — nie czekamy na pierwszy zapis), a na v0.2.9+
+ * nigdy — nawet gdyby flaga wisiała z przed wdrożenia. */
+function serwerZBledemDnia() {
+  var w = S.stan && S.stan.wersja;
+  if (!w) return !!S.serwerZDuchami;                      // wersja nieznana → tylko fakt z odpowiedzi
+  if (porownajWersje(w, 'v0.2.9') >= 0) return false;     // v0.2.9+: naprawione
+  return !!S.serwerZDuchami || porownajWersje(w, 'v0.2.8') === 0;
+}
+
+function banerSerwera() {
+  if (!serwerZBledemDnia()) return '';
+  return '<div class="baner-wersji" id="baner-serwera">' +
+    '<b>Serwer ' + esc((S.stan && S.stan.wersja) || '?') + ' ma błąd stanu dnia</b> ' +
+    '(po zapisie zwraca obecności z całego miesiąca). Strona odrzuca błędne odpowiedzi, więc ' +
+    'w bieżącym miesiącu lista jest zgodna z arkuszem; dni z poprzedniego miesiąca mogą być ' +
+    'niekompletne. Właściciel: wgraj backend v0.2.9 ' +
+    '(script.google.com → Wdróż → Zarządzaj wdrożeniami → ✎ → Nowa wersja → Wdróż).' +
+    '</div>';
+}
+
+/* r43: baner DNIA. Lista pokazuje dzień ≠ dziś, ale data NIE została
+ * wybrana ręcznie — czyli minęła północ, a trener pracuje dalej na
+ * wczorajszym dniu (wrocNaDzisiejszyDzien zostawił mu go z szacunku
+ * dla aktywnej pracy). Mówimy wprost, POD JAKĄ DATĄ lecą zapisy, i
+ * dajemy jeden klik na dziś. Ręczny wybór daty ma swój znak (pomarańczowe
+ * pole, r42) — tego banera nie potrzebuje. */
+function banerDnia() {
+  if (!S.stan || S.dataRecznie || S.data === lokalnaData(new Date())) return '';
+  return '<div class="baner-aktualizacji baner-dnia" id="baner-dnia">' +
+    '<span><b>Kalendarz: ' + lokalnaData(new Date()).slice(8, 10) + '.' + lokalnaData(new Date()).slice(5, 7) +
+    ' · lista: ' + S.data.slice(8, 10) + '.' + S.data.slice(5, 7) + '</b> — minęła północ, zapisy trafiają na ' +
+    S.data.slice(8, 10) + '.' + S.data.slice(5, 7) + ' (dzień z pola daty).</span>' +
+    '<button onclick="idzNaDzis()">Przejdź na dziś</button>' +
+    '</div>';
+}
+
+/** r43: klik „Przejdź na dziś" z banera dnia — świadoma decyzja trenera. */
+function idzNaDzis() {
+  S.data = lokalnaData(new Date());
+  S.dataRecznie = false;
+  renderuj();
+  if (TOKEN && !S.wLocie && !S.kolejka.length && !S.pauza) odswiezStan(null, null, null, true);
+}
+
+/* r43: widoczny komunikat po AUTOMATYCZNYM przeskoku na dziś (apka leżała
+ * od wczoraj). Do r42 siatka po prostu bielała — trener nie wiedział, że
+ * patrzy już na inny dzień. Snackbar nad stopką (jak .ponow), znika sam. */
+var TIMER_TOASTU = null;
+function toastPolnoc(dzis) {
+  var el = document.getElementById('toast-polnoc');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast-polnoc';
+    el.className = 'toast-info';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  var stopka = document.querySelector('.stopka');
+  el.style.bottom = ((stopka ? stopka.offsetHeight : 82) + 8) + 'px';
+  el.textContent = 'Przeszła północ — lista pokazuje dziś (' +
+    dzis.slice(8, 10) + '.' + dzis.slice(5, 7) + '). Wczorajsze zapisy wybierzesz w polu daty.';
+  el.classList.add('pokaz');
+  if (TIMER_TOASTU) clearTimeout(TIMER_TOASTU);
+  TIMER_TOASTU = setTimeout(function () { el.classList.remove('pokaz'); }, 9000);
+}
+
 /* r19→r25: komunikat gdy /exec nie odpowiada stronie. Dwie przyczyny:
  * dostęp „tylko ja" (401 bez CORS) albo MARTWY adres (usunięte wdrożenie —
  * r25: właśnie to się stało: aktualizacja przez usunięcie starego
@@ -598,6 +714,19 @@ var S = {
   stan: null,            // odpowiedź dajStan
   data: '',              // RRRR-MM-DD wybranej daty
   dataRecznie: false,    // r42: true = trener sam wybrał datę (nie auto-dzisiaj)
+  /* r43: ostatni tap w kafel (ms). Po północy decyduje, czy trener
+   * PRACUJE na przeglądanym dniu (ostatniTap < AKTYWNOSC_MS temu → dzień
+   * zostaje, tylko baner) czy apka leżała od wczoraj (→ przeskok na dziś). */
+  ostatniTap: 0,
+  /* r43: „dziś" w chwili ostatniego renderu listy. Inne niż dziś = minęła
+   * północ od rysunku → przed tapem i w ticku automatu trzeba przerysować
+   * (pomarańczowa data + baner dnia), inaczej trener tapie w listę, która
+   * wygląda jak dzisiejsza. */
+  dzienRenderu: '',
+  /* r43: serwer w stylu v0.2.8 — stanDnia z całego miesiąca (patrz
+   * wysylaKolejke i banerSerwera). Ustawiane po TREŚCI odpowiedzi, nie
+   * po numerze wersji. */
+  serwerZDuchami: false,
   grupa: '*',            // '*' = wszystkie
   sortowanie: 'imie',    // 'imie' | 'nazwisko'
   szukane: '',
@@ -790,6 +919,7 @@ function renderuj() {
 
   var lista = widoczni();
   var monitor = monitorPrzesylania();
+  S.dzienRenderu = lokalnaData(new Date()); // r43: „dziś" w chwili tego rysunku
 
   var html =
     '<div class="topbar">' +
@@ -836,8 +966,10 @@ function renderuj() {
         : '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj grupę">＋</button>') +
     '</div>' +
     banerWersji() +
+    banerSerwera() +
     banerPauzy() +
     banerAktualizacji() +
+    banerDnia() +
     '<div class="lista">' +
       lista.map(kafelHtml).join('') +
       (S.bladAkcji ? dymekBledu() : '') +
@@ -1133,6 +1265,12 @@ function dymekBledu() {
  * niewysłane) pozostaje klikalny: zmiana zdania offline = koalescing
  * czekającego wpisu TEGO DNIA (jedno żądanie zamiast dwóch). */
 function tapZawodnika(z) {
+  // r43: północ od ostatniego rysunku (okno przed tickiem automatu — na
+  // telefonie z uśpioną kartą bywa długie): najpierw przerysowujemy, żeby
+  // trener zobaczył pomarańczową datę i baner „zapisy trafiają na 28.11",
+  // a dopiero tap leci — pod DZIEŃ Z POLA (to, co widać, jest umową).
+  S.ostatniTap = Date.now();
+  if (S.dzienRenderu !== lokalnaData(new Date())) renderuj();
   var klucz = z.id + '|' + S.data; // r41: intencje per (zawodnik, dzień)
   var dzien = S.stan.obecnosci[S.data] || [];
 
@@ -1272,6 +1410,34 @@ function zsynchronizujWisiace() {
  * Timer jest czyszczony przy KAŻDYM rozliczeniu odpowiedzi. */
 var TIMEOUT_W_LOCIE = 12000; // ms
 
+/** r43: czy „stan dnia" z odpowiedzi zawiera kogoś, kogo NIE ma w dokładnym
+ * dniu z mapy (zbudujStan) tej samej odpowiedzi? Tak = serwer w stylu
+ * v0.2.8, który pakuje do stanDnia cały miesiąc (duchy). Poprawny serwer
+ * (v0.2.9+) daje identyczne zbiory — testy kontraktowe E2E sekcja W. */
+function stanDniaZDuchami(stanDnia, dzienZMapy) {
+  for (var i = 0; i < stanDnia.length; i++) {
+    if (dzienZMapy.indexOf(stanDnia[i]) === -1) return true;
+  }
+  return false;
+}
+
+/** r43 (granica miesiąca): dzień pusty + efekt TEJ operacji. Punktem
+ * odniesienia dla stanDnia, gdy mapa odpowiedzi nie ma klucza dnia:
+ * pusty dzień po usunięciu (każdy serwer) albo dzień z innego miesiąca
+ * niż bieżący serwera (v0.2.6–v0.2.8 odsyłały tylko bieżący miesiąc,
+ * a stanDnia = cały miesiąc → 14 duchów po jednym tapie). Zapis w odpowiedzi
+ * SUKCES potwierdza, że ta osoba jest w arkuszu pod tym dniem. */
+function dzienZOperacji(dzien, wpis) {
+  var out = dzien.slice();
+  var i = out.indexOf(wpis.id);
+  if (wpis.akcja === 'zapiszObecnosc') {
+    if (i === -1) out.push(wpis.id);
+  } else if (i !== -1) {
+    out.splice(i, 1);
+  }
+  return out;
+}
+
 /* Pętla wysyłania: jedna operacja w locie, reszta czeka. Wywoływana po
  * każdej zmianie kolejki i po rozliczeniu odpowiedzi. r31: pauza
  * (S.pauza = 'sesja' po BLAD_TOKENA, 'arkusz' po ARKUSZ_BRAK) wstrzymuje
@@ -1402,11 +1568,38 @@ function wysylaKolejke() {
     //     Bez wyjątku merge — prawda arkusza zawsze trafia do UI.
     var padlStarySerwer = false;
     var dzienZOdpowiedzi = null;
+    // r43: dzień z MAPY tej samej odpowiedzi (zbudujStan liczy dni
+    // poprawnie w każdej wersji od v0.2.6). Jest naszą kontrolą prawdy
+    // dla stanDnia: serwer v0.2.8 pakuje do stanDnia cały miesiąc.
+    var dzienZMapy = (w && w.stan && w.stan.obecnosci && !w.stan.brakDostepu &&
+        Array.isArray(w.stan.obecnosci[dataWyslania])) ? w.stan.obecnosci[dataWyslania] : null;
     if (w && w.stanDnia && w.stanDnia.data === dataWyslania &&
         Array.isArray(w.stanDnia.obecnosci)) {
       dzienZOdpowiedzi = w.stanDnia.obecnosci;          // v0.2.8+: zawsze, pusty czy pełny
+      // r43: punkt odniesienia = dokładny dzień z mapy tej samej odpowiedzi.
+      // Mapa nie ma klucza tego dnia, gdy dzień jest pusty po usunięciu
+      // (każdy serwer) ALBO gdy to dzień z innego miesiąca niż bieżący
+      // serwera (v0.2.6–v0.2.8 odsyłały tylko bieżący miesiąc — wtedy
+      // stanDnia to cały miesiąc i nie ma się z czym porównać; repro
+      // r43 „granica miesiąca": 14 duchów po jednym tapie). W obu
+      // przypadkach odniesieniem jest dzień pusty + efekt tej operacji.
+      var referencja = dzienZMapy ? dzienZMapy.slice() : dzienZOperacji([], wpis);
+      if (stanDniaZDuchami(dzienZOdpowiedzi, referencja)) {
+        // ktoś w stanDnia, kogo nie ma w tym dniu w arkuszu → duch z
+        // innego dnia (serwer v0.2.8). Wygrywa odniesienie.
+        dzienZOdpowiedzi = referencja;
+        if (!S.serwerZDuchami) { S.serwerZDuchami = true; }   // banerSerwera przy renderuj
+      } else if (S.serwerZDuchami && (dzienZMapy ||
+          (w.stan && w.stan.wersja && porownajWersje(w.stan.wersja, 'v0.2.9') >= 0))) {
+        // właściciel wdrożył v0.2.9 w międzyczasie: odpowiedź znów spójna
+        // → baner serwera znika bez przeładowania strony. Mapa dnia
+        // (każdy serwer) albo wersja ≥ v0.2.9 (dzień opróżniony klucza
+        // w mapie nie ma); na starym serwerze pusty stanDnia po usunięciu
+        // NIE jest dowodem naprawy — flaga zostaje.
+        S.serwerZDuchami = false;
+      }
     } else if (w && w.stan && w.stan.obecnosci && !w.stan.brakDostepu) {
-      dzienZOdpowiedzi = w.stan.obecnosci[dataWyslania] || []; // v0.2.6–7: pusty klucz = []
+      dzienZOdpowiedzi = dzienZMapy || []; // v0.2.6–7: pusty klucz = []
     } else {
       // serwer starszy niż v0.2.6 (bez stanu w odpowiedzi): kafel NIE
       // robi się zielony lokalnie (model pesymistyczny) — prawdę arkusza
@@ -1838,7 +2031,12 @@ function przyjmijStan(w, modyfikator, potwierdz) {
     // je osobno, z S.wisiace). Uwaga: stan z mutacji GRUP nie zna
     // intencji obecności — ale to bez znaczenia, bo kafel nie opiera
     // się już na „naniesionych" intencjach.
-    if (!S.data) S.data = w.stan.dzisiaj || lokalnaData(new Date());
+    // r43: „dziś" = dziś URZĄDZENIA (kalendarz trenera); dzisiaj z serwera
+    // tylko awaryjnie. Serwer w strefie za urządzeniem (albo klient Google
+    // z innej strefy) odpowiadał między północą a swoją północą „wczoraj"
+    // → apka otwierała się na wczoraj i pierwszy tap lądował pod wczorajszą
+    // datą z dzisiejszym timestampem (repro r43, scenariusz D).
+    if (!S.data) S.data = lokalnaData(new Date()) || w.stan.dzisiaj || '';
     renderuj();
     return;
   }
@@ -1923,7 +2121,7 @@ function odswiezStan(cb, proby, potwierdz, cicho) {
       KOLEJKA_WCZYTANA = true;
     }
     S.pauza = null;
-    if (!S.data) S.data = w.dzisiaj || lokalnaData(new Date());
+    if (!S.data) S.data = lokalnaData(new Date()) || w.dzisiaj || ''; // r43: dziś urządzenia (patrz przyjmijStan)
     if (!S.sortowanie) S.sortowanie = (w.ustawienia && w.ustawienia.SORTOWANIE_DOMYSLNE) || 'imie';
     var zapisane = null;
     try { zapisane = localStorage.getItem('sortowanie'); } catch (ign) {}
@@ -2418,13 +2616,28 @@ function pokazKonfiguracje() {
  *     z prawdy arkusza dla DNIA DZISIEJSZEGO, a wczorajsze wpisy drenują
  *     się pod własnymi datami.
  * Przeskok to zwykłe S.data = dziś + render — prawdę przyniesie cichy
- * dajStan z tego samego powrotu (hooki poniżej) albo odpowiedź drenażu. */
+ * dajStan z tego samego powrotu (hooki poniżej) albo odpowiedź drenażu.
+ *
+ * r43 (noc 28/29.11): r42 wyrywało dzień także trenerowi, który AKTYWNIE
+ * odhaczał wczorajszą listę tuż po północy — siatka bielała bez słowa,
+ * a kolejny tap leciał już na dziś. Teraz:
+ *  - trener tapnął w ciągu ostatnich AKTYWNOSC_MS → ZOSTAJE na dniu
+ *    z pola; tylko raz przerysowujemy (pomarańczowa data + banerDnia
+ *    „zapisy trafiają na 28.11 [Przejdź na dziś]");
+ *  - trener nieaktywny (apka leżała od wczoraj) → przeskok jak w r42,
+ *    ale z toastem „Przeszła północ — lista pokazuje dziś", bo cicha
+ *    zmiana dnia pod ręką to dokładnie to, co wydało się „duchami". */
 function wrocNaDzisiejszyDzien() {
   if (!S.stan || S.dataRecznie) return; // ręcznie wybrana data: nietykalna
   var dzis = lokalnaData(new Date());
   if (S.data === dzis) return;          // nic się nie zmieniło
+  if (Date.now() - (S.ostatniTap || 0) < AKTYWNOSC_MS) {
+    if (S.dzienRenderu !== dzis) renderuj(); // znacznik daty + baner dnia
+    return;
+  }
   S.data = dzis;
   renderuj();
+  toastPolnoc(dzis);
 }
 
 function start() {

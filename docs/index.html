@@ -301,6 +301,28 @@
       padding: 8px 14px; font-size: .85rem; cursor: pointer; font-weight: 700;
     }
 
+    /* r43: baner DNIA (minęła północ, trener pracuje dalej na wczorajszym
+     * dniu) — układ jak baner aktualizacji, ale w pomarańczu pola daty
+     * (.data-inna): ten sam kolor = „to nie dziś". */
+    .baner-dnia {
+      background: rgba(255, 107, 53, .10);
+      border: 1px solid #FF6B35; color: var(--tekst);
+    }
+    .baner-dnia button { background: #FF6B35; }
+
+    /* r43: toast po automatycznym przeskoku na dziś — snackbar nad stopką
+     * (jak .ponow), neutralny: niebieski klubowy, znika sam po 9 s. */
+    .toast-info {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      width: min(720px, calc(100% - 16px)); z-index: 12;
+      margin: 0; padding: 10px 12px; border-radius: 10px;
+      background: var(--akcent); color: var(--akcent-c);
+      font-size: .9rem; line-height: 1.4; text-align: center;
+      box-shadow: 0 4px 14px rgba(15, 27, 45, .18);
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .toast-info.pokaz { opacity: 1; }
+
     /* ---------- stopka ---------- */
     .stopka {
       position: fixed; bottom: 0; left: 0; right: 0;
@@ -407,7 +429,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.2"></script>
-  <script src="app.js?v=v0.6.2"></script>
+  <script src="config.js?v=v0.6.3"></script>
+  <script src="app.js?v=v0.6.3"></script>
 </body>
 </html>
