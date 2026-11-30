@@ -12,6 +12,17 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
+ * chwilowo. jest niepotrzebne typowemu użytkownikowi"): przycisk na
+ * ekranie logowania otwiera kartę, w której WŁAŚCICIEL wkleja adres
+ * API i Client ID — narzędzie do podłączenia strony (bootstrap), a
+ * nie dla trenerów. Trenerzy konfigurują się z linku właściciela
+ * …/#api=…&klucz=… (parsowany niezależnie od przycisku). Przycisk
+ * chwilowo nie renderuje się w ogóle (USTAWIENIA_WLASNICIELA =
+ * false przy WERSJA_UI); podpowiedź na ekranie logowania nie wskazuje
+ * na niego. Funkcja pokazKonfiguracje() zostaje — przywrócenie
+ * przycisku to jedno słowo true i publikacja.
+ *
  * r46 (zgłoszenia Tomka po v0.6.5: „na telefonie dźwięk ciągle nie zawsze
  * renderuje się przy każdym tapnięciu i jest zbyt cichy"; „zamiast obecnej
  * stopki (to miejsce gdzie jest wersja, przycisk wyloguj, etc) przenieś
@@ -428,7 +439,18 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.6';
+var WERSJA_UI = 'v0.6.7';
+
+/* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
+ * chwilowo, jest niepotrzebne typowemu użytkownikowi"): przycisk
+ * na ekranie logowania otwiera kartę, w której WŁAŚCICIEL wkleja
+ * adres API i Client ID — trenerzy konfigurują się z linku
+ * …/#api=…&klucz=… (parsowany niezależnie, patrz wczytajKonfig),
+ * więc widzą tylko zbędny przycisk, a kliknięcie i wklejenie
+ * śmieci do pól zepsułoby ICH urządzenie. CHWILOWO ukryte:
+ * żeby przywrócić — zmień na true i opublikuj. Funkcja
+ * pokazKonfiguracje() zostaje (wywołanie z konsoli nadal działa). */
+var USTAWIENIA_WLASNICIELA = false;
 
 /* r25: najstarsza wersja API (Apps Script), z jaką ta strona umie
  * współpracować. v0.2.4 = akcje grup (dodajGrupe/edytujGrupe/usunGrupe);
@@ -2730,7 +2752,11 @@ function pokazLogowanie(komunikat) {
       '<div class="przycisk-w-srodku" id="przycisk-google"></div>' +
       '<p id="google-info" style="font-size:.85rem;color:var(--szary);max-width:420px;margin:4px 0"></p>' +
       '<p style="font-size:.75rem;color:var(--szary)">' + WERSJA_UI + '</p>' +
-      '<button class="link-tryb" onclick="pokazKonfiguracje()" style="font-size:.72rem">Ustawienia strony (dla właściciela)</button>' +
+      /* r47: przycisk ustawień CHWILOWO ukryty (prośba Tomka) —
+       * USTAWIENIA_WLASNICIELA = false wraca jednym słowem */
+      (USTAWIENIA_WLASNICIELA
+        ? '<button class="link-tryb" onclick="pokazKonfiguracje()" style="font-size:.72rem">Ustawienia strony (dla właściciela)</button>'
+        : '') +
     '</div>';
   zainicjujGoogle();
 }
@@ -2753,7 +2779,9 @@ function zainicjujGoogle() {
       var info = document.getElementById('google-info');
       if (info) info.textContent =
         'Logowanie Google zacznie działać, gdy właściciel uzupełni brakujące ustawienia strony.' +
-        ' Jeśli to Ty — wejdź w „Ustawienia strony” na dole.';
+        /* r47: karta ustawień chwilowo ukryta — wskazówka „wejdź
+         * w Ustawienia strony" tylko gdy przycisk naprawdę wisi */
+        (USTAWIENIA_WLASNICIELA ? ' Jeśli to Ty — wejdź w „Ustawienia strony” na dole.' : '');
     });
     return;
   }
