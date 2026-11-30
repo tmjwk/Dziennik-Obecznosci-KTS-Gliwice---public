@@ -12,6 +12,26 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r46 (zgłoszenia Tomka po v0.6.5: „na telefonie dźwięk ciągle nie zawsze
+ * renderuje się przy każdym tapnięciu i jest zbyt cichy"; „zamiast obecnej
+ * stopki (to miejsce gdzie jest wersja, przycisk wyloguj, etc) przenieś
+ * te rzeczy po prostu na koniec strony, odzyskamy dużo miejsce"):
+ *  1) DŹWIĘK — GŁOŚNIEJ i pewniej: szczyt gain 0.05 (~-26 dB — na głośniku
+ *     telefonu prawie niesłyszalne) → 0.4 (zapis/usunięcie) i 0.22 (tapy
+ *     licznika), ton ~90 ms. Druga przyczyna „nie zawsze": stan iOS
+ *     „interrupted" (system przejął audio — telefon, melodii, asystent)
+ *     = kontekst MARTWY, którego resume() NIE obudzi; teraz w geście
+ *     tapnięcia budowany jest NOWY kontekst (audioZywy). touchstart
+ *     dokładony do zdarzeń odblokowujących.
+ *  2) STOPKA NA KOŃCU STRONY: wersja + Wyloguj + tryby + 🔊/🔇 płyną
+ *     w normalnym biegu strony POD listą (do v0.6.5 były przyklejone
+ *     do dolnej krawędzi i zjadały ~120 px miejsca na kaflach).
+ *     Skutek nawigacyjny obsłużony: „👥 Członkowie" WRACA do topbara
+ *     na telefonie (sama ikona ≤640 px — .lbl-tb chowa etykiety), a
+ *     widok Członkowie dostaje „📋 Obecność" w topbarze (powrót bez
+ *     scrollowania do końca listy). Toast północy i dymek błędu mają
+ *     stały odstęp od dolnej krawędzi (nie liczą już wysokości stopki).
+ *
  * r45 (zgłoszenia Tomka: „dźwięk nie zawsze jest aktywowany tapnięciem
  * na telefonie (pamiętaj Android/iPhone)", „dialog dodawania użytkownika
  * nie pokazuje stanu zapisuje, jest martwy przez co użytkownik nie wie,
@@ -408,7 +428,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.5';
+var WERSJA_UI = 'v0.6.6';
 
 /* r25: najstarsza wersja API (Apps Script), z jaką ta strona umie
  * współpracować. v0.2.4 = akcje grup (dodajGrupe/edytujGrupe/usunGrupe);
@@ -625,8 +645,9 @@ function toastPolnoc(dzis) {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  var stopka = document.querySelector('.stopka');
-  el.style.bottom = ((stopka ? stopka.offsetHeight : 82) + 8) + 'px';
+  /* r46: stopka leży na końcu strony (nie przyklejona) — toast siedzi
+   * po prostu przy dolnej krawędzi ekranu, stały odstęp */
+  el.style.bottom = '20px';
   el.textContent = 'Przeszła północ — lista pokazuje dziś (' +
     formatujDate(dzis) + '). Wczorajsze zapisy wybierzesz w polu daty.';
   el.classList.add('pokaz');
@@ -1002,10 +1023,12 @@ function renderuj() {
          * dla którego wczorajsze obecności myliły się z dzisiejszymi. */
         '<span class="btn-data' + (S.data === lokalnaData(new Date()) ? '' : ' data-inna') + '"' +
           (S.data === lokalnaData(new Date()) ? '' : ' title="Przeglądasz inny dzień niż dzisiaj — dotknij, by wrócić na dziś"') + '><span class="ikona-data">📅</span><input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '"></span>' +
-        '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie">⇅ ' +
-          (S.sortowanie === 'nazwisko' ? 'Nazwisko' : 'Imię') + '</button>' +
+        '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">⇅<span class="lbl-tb">' +
+          (S.sortowanie === 'nazwisko' ? ' Nazwisko' : ' Imię') + '</span></button>' +
         '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">🔍</button>' +
-        '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie">👥 Członkowie</button>' +
+        /* r46: 👥 wraca do topbara na telefonie (sama ikona — .lbl-tb chowa
+         * tekst ≤640 px), bo stopka przestała być przyklejona do dołu */
+        '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie: dodaj, import, edycja">👥<span class="lbl-tb"> Członkowie</span></button>' +
       '</div>' +
       /* r29→r37: drugi wiersz szukaj rozwijany lupą — dotąd tylko mobile,
        * teraz na każdym ekranie (pole „Szukaj…" znika z pierwszego
@@ -1346,15 +1369,13 @@ function opisBleduObecnosci(wpis, komunikat) {
     ': ' + komunikat;
 }
 
-/* r40: dymek to SNACKBAR przypięty nad stopką (CSS .ponow) — widać go
+/* r40: dymek to SNACKBAR przypięty do dołu ekranu (CSS .ponow) — widać go
  * niezależnie od tego, jak daleko lista jest przewinięta (do v0.5 był
  * ostatnim wierszem siatki, czyli przy długiej liście poniżej ekranu).
- * Odstęp od dołu = wysokość stopki w chwili rysowania + 8 px; stopka
- * nie istnieje jeszcze przy pierwszym renderze, więc odstaw zapasowy. */
+ * r46: stopka leży na końcu strony (nie jest przyklejona), więc dymek
+ * ma stały odstęp od dolnej krawędzi ekranu. */
 function dymekBledu() {
-  var stopka = document.querySelector('.stopka');
-  var dol = (stopka ? stopka.offsetHeight : 82) + 8;
-  return '<div class="ponow" style="bottom:' + dol + 'px">' +
+  return '<div class="ponow" style="bottom:16px">' +
     '<span>Ostatnia operacja nie powiodła się: ' + esc(S.bladAkcji) + '</span>' +
     '<button onclick="sprobujPonownie()">Ponów</button></div>';
 }
@@ -1392,7 +1413,18 @@ function dymekBledu() {
  *     kontekst (blokada ekranu) — obsługa ta sama.
  * Kontekst trzymamy do końca życia strony (każde ładowanie = świeże
  * odblokowanie). Uwaga sprzętowa: iPhone z przełącznikiem dzwonka
- * w pozycji cichej nie zagra — tego kod nie obejdzie. */
+ * w pozycji cichej nie zagra — tego kod nie obejdzie.
+ *
+ * r46 (zgłoszenie Tomka po v0.6.5: „dźwięk ciągle nie zawsze renderuje
+ * się przy każdym tapnięciu i jest ZBYT CICHY"):
+ *  1) GŁOŚNIEJ: szczyt gain 0.05 (~-26 dB — szept) → 0.4 (zapis/usunięcie)
+ *     i 0.22 (tapy licznika), ton lekko dłuższy (~90 ms) — na głośniku
+ *     telefonu 0.05 było niemal niesłyszalne;
+ *  2) stan iOS „interrupted" (system przejął audio: telefon, melodii,
+ *     asystent) = kontekst MARTWY i resume() go NIE obudzi — budujemy
+ *     NOWY kontekst w geście tapnięcia (audioZywy: close + świeży).
+ *     To druga przyczyna „nie zawsze": po przerwaniu grała cisza
+ *     do przeładowania strony. */
 var AUDIO_CTX = null;
 function audioKontekst() {
   if (!AUDIO_CTX) {
@@ -1404,10 +1436,23 @@ function audioKontekst() {
   }
   return AUDIO_CTX;
 }
+/* r46: kontekst do grania — po 'interrupted' (iOS przerwał audio)
+ * martwy kontekst jest zamykany i budowany świeży; zwraca null, gdy
+ * w ogóle nie ma AudioContext. */
+function audioZywy() {
+  var ctx = audioKontekst();
+  if (!ctx) return null;
+  if (ctx.state === 'interrupted') {
+    try { if (ctx.close) ctx.close(); } catch (ign) { }
+    AUDIO_CTX = null;
+    ctx = audioKontekst();
+  }
+  return ctx;
+}
 function dzwiekTapniecia(rodzaj) {
   if (!S.dzwiek) return;
   try {
-    var ctx = audioKontekst();
+    var ctx = audioZywy();
     if (!ctx) return;
     var graj = function () {
       var f = rodzaj === 'zapis' ? 660 : (rodzaj === 'usun' ? 330 : 440);
@@ -1416,14 +1461,15 @@ function dzwiekTapniecia(rodzaj) {
       var t = ctx.currentTime;
       osc.type = 'sine';
       osc.frequency.setValueAtTime(f, t);
-      osc.frequency.exponentialRampToValueAtTime(rodzaj === 'zapis' ? f * 1.25 : f * 0.8, t + 0.06);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(rodzaj === 'licznik' ? 0.025 : 0.05, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      osc.frequency.exponentialRampToValueAtTime(rodzaj === 'zapis' ? f * 1.25 : f * 0.8, t + 0.07);
+      gain.gain.setValueAtTime(0.001, t);
+      /* r46: głośność podniesiona — szczyt 0.4/0.22 (dotąd 0.05/0.025) */
+      gain.gain.exponentialRampToValueAtTime(rodzaj === 'licznik' ? 0.22 : 0.4, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.08);
+      osc.stop(t + 0.1);
     };
     if (ctx.state !== 'running' && ctx.resume) {
       ctx.resume().then(graj, function () { });  // r45: dopiero PO wznowieniu
@@ -1434,11 +1480,12 @@ function dzwiekTapniecia(rodzaj) {
 }
 /* r45: odblokowanie audio na telefonach — wystarczy PIERWSZA interakcja
  * na stronie (klik „Zaloguj się" jest gestem). Idempotentne i ciche;
- * nie robi nic przy wyciszonym dźwięku (🔇) ani bez AudioContext. */
+ * nie robi nic przy wyciszonym dźwięku (🔇) ani bez AudioContext.
+ * r46: też podmienia kontekst po 'interrupted' (audioZywy). */
 function odblokujAudio() {
   if (!S.dzwiek) return;
   try {
-    var ctx = audioKontekst();
+    var ctx = audioZywy();
     if (!ctx) return;
     if (ctx.state !== 'running' && ctx.resume) ctx.resume();
     if (ctx.createBuffer && ctx.createBufferSource) {
@@ -2019,9 +2066,13 @@ function renderujCzlonkow(app) {
   app.innerHTML =
     '<div class="topbar">' +
       '<div class="rzad1">' +
+        /* r46: 📋 powrót do Obecności w topbarze — stopka przestała być
+         * przyklejona (teraz leży na końcu strony), więc z widoku
+         * członków musi dać się wrócić BEZ scrollowania całej listy */
+        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">📋<span class="lbl-tb"> Obecność</span></button>' +
         '<span class="licznik" title="Aktywni członkowie klubu">Członkowie (' + aktywni.length + ')</span>' +
-        '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">⬇ Import</button>' +
-        '<button class="btn-ikona" id="btn-dodaj">＋ Dodaj</button>' +
+        '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">⬇<span class="lbl-tb"> Import</span></button>' +
+        '<button class="btn-ikona" id="btn-dodaj">＋<span class="lbl-tb"> Dodaj</span></button>' +
       '</div>' +
       /* r37: członkowie — szukaj rozwijane tą samą lupą co w Obecności
        * (jednolity wzorzec: drugi wiersz + .otwarty; bez „Obecności"-owej
@@ -2474,20 +2525,20 @@ function podpinzKafelki() {
  * zerujemy własne rozmiary, żeby liczyć zawsze od stanu wyjściowego. */
 var MIN_CZCIONKA_KAFLA = 12;
 
-/* r40: dymek błędu (.ponow) jest przyklejony nad stopką — widać go od razu
- * (dotąd stał w flow na końcu listy, czyli poza ekranem), ale przez ten
- * czas zasłania dolne kafle. Lista dostaje więc dokładnie tyle miejsca
- * u dołu, żeby dało się wszystko przewinąć ponad dymek: wysokość dymku
- * (zależy od długości komunikatu i szerokości ekranu) + stopka + 8 px
- * odstępu (jak w dymekBledu) + 24 px luzu. Bez dymku lista wraca do
- * odstępu z index.html (.lista: 120 px). */
+/* r40: dymek błędu (.ponow) jest przyklejony do dołu ekranu — widać go
+ * od razu (dotąd stał w flow na końcu listy, czyli poza ekranem), ale
+ * przez ten czas zasłania dolne kafle. Lista dostaje więc dokładnie tyle
+ * miejsca u dołu, żeby dało się wszystko przewinąć ponad dymek:
+ * wysokość dymku (zależy od długości komunikatu i szerokości ekranu)
+ * + 16 px odstępu + 24 px luzu. Bez dymku lista wraca do odstępu
+ * z index.html. r46: bez członu „stopka" — stopka leży teraz na końcu
+ * strony (nie przyklejona), więc nie zasłania listy. */
 function dopasujMiejscePodDymkiem() {
   var lista = document.querySelector('.lista');
   if (!lista) return;
   var dymek = document.querySelector('.ponow');
-  var stopka = document.querySelector('.stopka');
-  lista.style.paddingBottom = (dymek && stopka)
-    ? (dymek.offsetHeight + stopka.offsetHeight + 8 + 24) + 'px'
+  lista.style.paddingBottom = dymek
+    ? (dymek.offsetHeight + 16 + 24) + 'px'
     : '';
 }
 
@@ -2567,6 +2618,11 @@ function podpinzCzlonkow() {
 
   document.getElementById('btn-import').addEventListener('click', function () { modalImportu(); });
   document.getElementById('btn-dodaj').addEventListener('click', function () { modalDodajEdytuj(null); });
+  /* r46: 📋 powrót do Obecności w topbarze (stopka leży już na końcu
+   * strony — bez tego trzeba by scrollować całą listę członków) */
+  document.getElementById('btn-obecnosc').addEventListener('click', function () {
+    S.trybCzlonkowie = false; S.szukane = ''; renderuj();
+  });
   var przWyloguj = document.getElementById('stopka-wyloguj');
   if (przWyloguj) przWyloguj.addEventListener('click', function () { wyloguj(); });
   document.getElementById('stopka-obecnosc').addEventListener('click', function () {
@@ -2878,8 +2934,9 @@ function start() {
   initDzwieku();   // r44: zapamiętany wybór 🔊/🔇 (localStorage) zanim padnie pierwszy render
   // r45: audio odblokowuje się PIERWSZYM gestem na stronie (Android/iPhone
   // startują kontekst wstrzymany — bez tego pierwszy dźwięk bywa niemy).
-  // pointerdown = dotyk i mysz; touchend/click = starsze przeglądarki.
-  ['pointerdown', 'touchend', 'click'].forEach(function (zdarzenie) {
+  // pointerdown = dotyk i mysz; touchstart/touchend/click = starsze
+  // przeglądarki (r46: touchstart dokładony — nie każdy Android ma pointer).
+  ['pointerdown', 'touchstart', 'touchend', 'click'].forEach(function (zdarzenie) {
     document.addEventListener(zdarzenie, odblokujAudio, { capture: true, passive: true });
   });
   // r17 (ekran logowania ma być PIERWSZY, zawsze): konfiguracja strony

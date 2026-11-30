@@ -131,14 +131,18 @@
     .btn-sort-mobilny { padding: 4px 10px; font-size: .85rem; white-space: nowrap; }
     .btn-szukaj-mobilny { min-width: 44px; padding: 4px 8px; }
     @media (max-width: 640px) {
-      /* telefon: wszystko jak wyżej, tylko ciaśniej i bez „👥 Członkowie"
-       * w topbarze (od r29 siedzi w stałym pasku na dole ekranu) */
-      .topbar .rzad1 { gap: 5px; }
-      .topbar .licznik { font-size: .8rem; padding: 3px 8px; }
-      .topbar #btn-czlonkowie { display: none; }
-      .btn-sort-mobilny { padding: 4px 8px; font-size: .8rem; }
+      /* telefon: ciaśniej. r46: „👥 Członkowie" WRACA do topbara (sama
+       * ikona — tekst chowa .lbl-tb), bo stopka przestaje być przyklejona
+       * i nie można na niej polegać w nawigacji (r29 chowało ją tu,
+       * gdy tryby siedziały w stałym pasku na dole ekranu) */
+      .topbar .rzad1 { gap: 4px; }
+      .topbar .licznik { font-size: .78rem; padding: 3px 6px; }
+      .lbl-tb { display: none; }   /* ikony bez etykiet (⇅, 👥, 📋, ⬇, ＋) */
+      .btn-ikona { padding: 4px 8px; }
+      .btn-sort-mobilny { padding: 4px 10px; font-size: .8rem; }
+      .btn-szukaj-mobilny { min-width: 40px; padding: 4px 6px; }
       .topbar .btn-data { padding: 3px 4px; }
-      .topbar .btn-data .data-input { font-size: .78rem; min-height: 32px; width: 96px; }
+      .topbar .btn-data .data-input { font-size: .78rem; min-height: 32px; width: 88px; }
     }
 
     /* ---------- zakładki grup ---------- */
@@ -173,10 +177,12 @@
      * łamie się — z myślnikiem, gdy przeglądarka ma polski słownik
      * dzielenia (hyphens: auto), inaczej w środku (overflow-wrap);
      * nigdy nie wychodzi poza kafel. */
-    /* 120 px u dołu = wysokość stopki + luz (stopka jest przyklejona);
-     * gdy wisi dymek błędu, app.js powiększa ten odstęp (patrz .ponow) */
+    /* r46: stopka NIE jest już przyklejona (prośba Tomka: „przenieś te
+     * rzeczy po prostu na koniec strony, odzyskamy dużo miejsca") —
+     * leży w normalnym biegu strony POD listą; gdy wisi dymek błędu,
+     * app.js powiększa odstęp listy (patrz .ponow) */
     .lista {
-      padding: 4px 8px 120px; max-width: 720px; margin: 0 auto;
+      padding: 4px 8px 12px; max-width: 720px; margin: 0 auto;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
       gap: 6px; align-items: stretch;
     }
@@ -332,16 +338,22 @@
     .toast-info.pokaz { opacity: 1; }
 
     /* ---------- stopka ---------- */
+    /* r46 (prośba Tomka: „zamiast obecnej stopki przenieś te rzeczy po
+     * prostu na koniec strony, odzyskamy dużo miejsca"): stopka leży
+     * w normalnym biegu strony POD listą (do v0.6.5 była przyklejona
+     * do dolnej krawędzi i zabierała ~120 px miejsca na kaflach).
+     * Treść bez zmian: wersja + Wyloguj + tryby + 🔊/🔇. */
     .stopka {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--karta); border-top: 1px solid var(--linia);
-      padding: 6px 14px calc(8px + env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; align-items: center; z-index: 10;
+      border-top: 1px solid var(--linia);
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; align-items: center;
+      margin-top: 10px; max-width: 720px; margin-left: auto; margin-right: auto;
+      box-sizing: border-box;
     }
     .stopka .wiersz { display: flex; gap: 8px; justify-content: center; width: 100%; }
     .stopka button {
       flex: 1 1 0; max-width: 240px;
-      background: var(--tlo); color: var(--tekst);
+      background: var(--karta); color: var(--tekst);
       border: 1px solid var(--linia); border-radius: 10px;
       padding: 12px 8px; font-size: .92rem; cursor: pointer; min-height: 48px;
     }
@@ -440,7 +452,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.5"></script>
-  <script src="app.js?v=v0.6.5"></script>
+  <script src="config.js?v=v0.6.6"></script>
+  <script src="app.js?v=v0.6.6"></script>
 </body>
 </html>
