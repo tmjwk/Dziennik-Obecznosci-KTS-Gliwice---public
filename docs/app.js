@@ -12,10 +12,28 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r44 (prośby Tomka: „wszystkie daty w apce i w arkuszu muszą być
+ * w tym samym formacie, tj. dd.mm.rrrr", „dodaj jakiś delikatny
+ * dźwięk potwierdzający tap"):
+ *  1) FORMAT DAT: wszystkie daty PISANE PRZEZ apkę = dd.mm.rrrr
+ *     (formatujDate): baner północy, toast północy, „dołączył"/„ur."
+ *     w członkach. Pole daty 📅 rysuje PRZEGLĄDARKA wg języka
+ *     urządzenia (polski = dd.mm.rrrr) — tego nie da się narzucić,
+ *     dlatego wybraliśmy KROPKI (nie ukośniki): wtedy pole, apka
+ *     i arkusz (backend v0.2.10 ustawia formaty kolumn) wyglądają
+ *     JEDNAKO. Kropka → ukośnik = zmiana jednego łańcucha.
+ *  2) DŹWIĘK TAPNIĘCIA (Web Audio, syntetyczny — zero plików):
+ *     delikatny „tik" przy każdym tapnięciu kafla: wyższy przy
+ *     zapisie, niższy przy 3-tapowym usuwaniu, najcichszy przy
+ *     taponach licznika 1/3 i 2/3. Przełącznik 🔊/🔇 w stopce (obok trybów)
+ *     (pamięta wybór w localStorage, domyślnie włączony). Kontekst
+ *     audio tworzymy w reakcji na tapnięcie (wymóg przeglądarek
+ *     mobilnych); brak AudioContext = cisza, nigdy błąd.
+ *
  * r25 („wdrożyłem, a przycisk dalej nie dodaje grupy"): serwer dalej
- * odpowiadał v0.2.3 — nowe wdrożenie nie weszło, a frontend v0.2.4 wołał
- * akcje grup, których stary backend nie zna. Błąd rysował się POD
- * otwartym modalem → użytkownik widział „nic się nie dzieje". Stąd:
+ *    odpowiadał v0.2.3 — nowe wdrożenie nie weszło, a frontend v0.2.4 wołał
+ *    akcje grup, których stary backend nie zna. Błąd rysował się POD
+ *    otwartym modalem → użytkownik widział „nic się nie dzieje". Stąd:
  *  - MIN_WERSJA_API + banerWersji(): widoczny od razu po zalogowaniu
  *    komunikat, gdy serwer jest starszy niż wymaga strona;
  *  - bladModalny(): błędy akcji z modali (grupy/członek/import) jako
@@ -361,7 +379,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.3';
+var WERSJA_UI = 'v0.6.4';
 
 /* r25: najstarsza wersja API (Apps Script), z jaką ta strona umie
  * współpracować. v0.2.4 = akcje grup (dodajGrupe/edytujGrupe/usunGrupe);
@@ -550,9 +568,9 @@ function banerSerwera() {
 function banerDnia() {
   if (!S.stan || S.dataRecznie || S.data === lokalnaData(new Date())) return '';
   return '<div class="baner-aktualizacji baner-dnia" id="baner-dnia">' +
-    '<span><b>Kalendarz: ' + lokalnaData(new Date()).slice(8, 10) + '.' + lokalnaData(new Date()).slice(5, 7) +
-    ' · lista: ' + S.data.slice(8, 10) + '.' + S.data.slice(5, 7) + '</b> — minęła północ, zapisy trafiają na ' +
-    S.data.slice(8, 10) + '.' + S.data.slice(5, 7) + ' (dzień z pola daty).</span>' +
+    '<span><b>Kalendarz: ' + formatujDate(lokalnaData(new Date())) +
+    ' · lista: ' + formatujDate(S.data) + '</b> — minęła północ, zapisy trafiają na ' +
+    formatujDate(S.data) + ' (dzień z pola daty).</span>' +
     '<button onclick="idzNaDzis()">Przejdź na dziś</button>' +
     '</div>';
 }
@@ -581,7 +599,7 @@ function toastPolnoc(dzis) {
   var stopka = document.querySelector('.stopka');
   el.style.bottom = ((stopka ? stopka.offsetHeight : 82) + 8) + 'px';
   el.textContent = 'Przeszła północ — lista pokazuje dziś (' +
-    dzis.slice(8, 10) + '.' + dzis.slice(5, 7) + '). Wczorajsze zapisy wybierzesz w polu daty.';
+    formatujDate(dzis) + '). Wczorajsze zapisy wybierzesz w polu daty.';
   el.classList.add('pokaz');
   if (TIMER_TOASTU) clearTimeout(TIMER_TOASTU);
   TIMER_TOASTU = setTimeout(function () { el.classList.remove('pokaz'); }, 9000);
@@ -727,6 +745,9 @@ var S = {
    * wysylaKolejke i banerSerwera). Ustawiane po TREŚCI odpowiedzi, nie
    * po numerze wersji. */
   serwerZDuchami: false,
+  /* r44: dźwięk tapnięcia (domyślnie wł.; wybór pamięta localStorage —
+   * przełącznik 🔊/🔇 w stopce, obok trybów). Czytany przy starcie (initDzwieku). */
+  dzwiek: true,
   grupa: '*',            // '*' = wszystkie
   sortowanie: 'imie',    // 'imie' | 'nazwisko'
   szukane: '',
@@ -864,6 +885,16 @@ function odczytajKolejke() {
 function lokalnaData(d) {
   return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 }
+
+/* r44: jedyny format daty PISANY przez apkę — dd.mm.rrrr (zgłoszenie
+ * Tomka: „wszystkie daty w apce i w arkuszu w tym samym formacie").
+ * Kropki, bo pole daty rysuje przeglądarka wg języka urządzenia (na
+ * polskich = dd.mm.rrrr i tego nie da się narzucić) — kropki wszędzie
+ * znaczy JEDEN wygląd. Wejście: 'RRRR-MM-DD' (wewnętrzny format API). */
+function formatujDate(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? m[3] + '.' + m[2] + '.' + m[1] : String(iso || '');
+}
 function polskieDni(dzien) {
   return ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'][dzien];
 }
@@ -981,6 +1012,9 @@ function renderuj() {
       '<div class="wiersz">' +
         '<button class="on" id="stopka-obecnosc">📋 Obecność</button>' +
         '<button id="stopka-czlonkowie">👥 Członkowie</button>' +
+        /* r44: dźwięk tapnięcia wł./wył. — pamięta wybór na tym urządzeniu */
+        '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
+          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? '🔊' : '🔇') + '</button>' +
       '</div>' +
     '</div>';
 
@@ -1264,6 +1298,53 @@ function dymekBledu() {
  * zamierzone. Kafel czekający w KOLEJCE (pauza sesji/arkusza, wpisy
  * niewysłane) pozostaje klikalny: zmiana zdania offline = koalescing
  * czekającego wpisu TEGO DNIA (jedno żądanie zamiast dwóch). */
+/* r44: delikatny dźwięk potwierdzenia tapnięcia (prośba Tomka). Web Audio,
+ * dźwięk SYNTETYCZNY (zero plików do pobierania): krótki tik ~70 ms,
+ * wyższy przy zapisie (660→825 Hz), niższy przy usuwaniu (330→264 Hz),
+ * najcichszy przy taponach licznika 1/3 i 2/3. Kontekst audio zakładamy
+ * dopiero W REAKCJI NA TAP (wymóg przeglądarek mobilnych — dźwięk może
+ * wystartować tylko po geście użytkownika) i trzymamy do końca sesji.
+ * Brak AudioContext (stare przeglądarki, headless) = cisza, NIGDY błąd —
+ * cały dźwięk w try/catch. Wyciszenie: przełącznik 🔊/🔇 w stopce (obok trybów). */
+var AUDIO_CTX = null;
+function dzwiekTapniecia(rodzaj) {
+  if (!S.dzwiek) return;
+  try {
+    if (!AUDIO_CTX) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      AUDIO_CTX = new AC();
+    }
+    if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
+    var f = rodzaj === 'zapis' ? 660 : (rodzaj === 'usun' ? 330 : 440);
+    var osc = AUDIO_CTX.createOscillator();
+    var gain = AUDIO_CTX.createGain();
+    var t = AUDIO_CTX.currentTime;
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    osc.frequency.exponentialRampToValueAtTime(rodzaj === 'zapis' ? f * 1.25 : f * 0.8, t + 0.06);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(rodzaj === 'licznik' ? 0.025 : 0.05, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    osc.connect(gain);
+    gain.connect(AUDIO_CTX.destination);
+    osc.start(t);
+    osc.stop(t + 0.08);
+  } catch (ign) { /* cisza — dźwięk nie ma prawa zepsuć tapnięcia */ }
+}
+
+/* r44: zapamiętany wybór dźwięku (localStorage, jak sesja) — czytany raz
+ * przy starcie; zapisuje przełącznik 🔊/🔇 w stopce (obok trybów). */
+function initDzwieku() {
+  try { S.dzwiek = localStorage.getItem('dzwiekTapniecia') !== 'wyl'; } catch (ign) { }
+}
+function przelaczDzwiek() {
+  S.dzwiek = !S.dzwiek;
+  try { localStorage.setItem('dzwiekTapniecia', S.dzwiek ? 'wl' : 'wyl'); } catch (ign) { }
+  if (S.dzwiek) dzwiekTapniecia('zapis'); // własne potwierdzenie nowego stanu
+  renderuj();
+}
+
 function tapZawodnika(z) {
   // r43: północ od ostatniego rysunku (okno przed tickiem automatu — na
   // telefonie z uśpioną kartą bywa długie): najpierw przerysowujemy, żeby
@@ -1302,6 +1383,7 @@ function tapZawodnika(z) {
     // obecnosci — kafel robi się pomarańczowy od razu (kolor intencji),
     // zielony dopiero z odpowiedzi serwera
     zakolejkuj(z.id, 'zapiszObecnosc');
+    dzwiekTapniecia('zapis');   // r44: delikatny tik potwierdzenia
     renderuj();
     wysylaKolejke();
     return;
@@ -1322,6 +1404,7 @@ function tapZawodnika(z) {
       delete S.timery[klucz];
       renderuj();
     }, 2000);
+    dzwiekTapniecia('licznik');   // r44: najcichszy tik tapy 1/3–2/3
     renderuj();
     return;
   }
@@ -1333,6 +1416,7 @@ function tapZawodnika(z) {
   clearTimeout(S.timery[klucz]);
   delete S.timery[klucz];
   zakolejkuj(z.id, 'usunObecnosc');
+  dzwiekTapniecia('usun');        // r44: niższy tik potwierdzenia usunięcia
   renderuj();
   wysylaKolejke();
 }
@@ -1842,8 +1926,8 @@ function renderujCzlonkow(app) {
           '<div class="dane"><b>' + (S.sortowanie === 'nazwisko'
             ? esc(z.nazwisko + ' ' + z.imie)
             : esc(z.imie + ' ' + z.nazwisko)) + '</b>' +
-          '<small>' + esc(z.grupa) + ' · dołączył: ' + esc(z.dolaczyl || '—') +
-            (z.ur ? ' · ur. ' + esc(z.ur) + ' (' + wiek(z.ur) + ' l.)' : '') +
+          '<small>' + esc(z.grupa) + ' · dołączył: ' + (z.dolaczyl ? formatujDate(z.dolaczyl) : '—') +
+            (z.ur ? ' · ur. ' + formatujDate(z.ur) + ' (' + wiek(z.ur) + ' l.)' : '') +
             (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
           '<div class="akcje">' +
             '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">✏️ Edytuj</button>' +
@@ -1859,6 +1943,9 @@ function renderujCzlonkow(app) {
       '<div class="wiersz">' +
         '<button id="stopka-obecnosc">📋 Obecność</button>' +
         '<button class="on" id="stopka-czlonkowie">👥 Członkowie</button>' +
+        /* r44: dźwięk tapnięcia wł./wył. — jak w widoku Obecności */
+        '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
+          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? '🔊' : '🔇') + '</button>' +
       '</div>' +
     '</div>';
 
@@ -2156,6 +2243,8 @@ function podpinz() {
   if (el('btn-czlonkowie')) el('btn-czlonkowie').addEventListener('click', function () {
     S.trybCzlonkowie = true; S.szukane = ''; renderuj();
   });
+  /* r44: 🔊/🔇 — dźwięk tapnięcia wł./wył., wybór pamięta localStorage */
+  if (el('stopka-dzwiek')) el('stopka-dzwiek').addEventListener('click', przelaczDzwiek);
   /* r29→r37: lupa rozwija/zwija pole szukaj (drugi wiersz topbara) —
    * dotąd tylko mobile, teraz na każdym ekranie; przy otwarciu od razu
    * focus — można pisać bez drugiego kliknięcia. NIE renderujemy od
@@ -2325,7 +2414,7 @@ function podpinzCzlonkow() {
         '<div class="dane"><b>' + (S.sortowanie === 'nazwisko'
           ? esc(z.nazwisko + ' ' + z.imie)
           : esc(z.imie + ' ' + z.nazwisko)) + '</b>' +
-        '<small>' + esc(z.grupa) + ' · dołączył: ' + esc(z.dolaczyl || '—') + (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
+        '<small>' + esc(z.grupa) + ' · dołączył: ' + (z.dolaczyl ? formatujDate(z.dolaczyl) : '—') + (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
         '<div class="akcje">' +
           '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">✏️ Edytuj</button>' +
           '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? '🚫 Deaktywuj' : '✔ Aktywuj') + '</button>' +
@@ -2344,6 +2433,8 @@ function podpinzCzlonkow() {
   document.getElementById('stopka-obecnosc').addEventListener('click', function () {
     S.trybCzlonkowie = false; S.szukane = ''; renderuj();
   });
+  var przDzwiek = document.getElementById('stopka-dzwiek');   // r44: 🔊/🔇 też w widoku członków
+  if (przDzwiek) przDzwiek.addEventListener('click', przelaczDzwiek);
   podpinzAkcjeCzlonkow();
 }
 
@@ -2645,6 +2736,7 @@ function start() {
   // jest nowsza wersja (wersja.json, no-store); user ma się logować
   // ZAWSZE do najnowszej (ustalenie z właścicielem, „ważne!").
   sprawdzWersjeStrony();
+  initDzwieku();   // r44: zapamiętany wybór 🔊/🔇 (localStorage) zanim padnie pierwszy render
   // r17 (ekran logowania ma być PIERWSZY, zawsze): konfiguracja strony
   // nie blokuje wejścia — braki pokazuje żółta kartka na ekranie
   // logowania, kartę ustawień otwiera właściciel linkiem na dole.

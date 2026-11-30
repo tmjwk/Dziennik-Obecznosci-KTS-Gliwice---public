@@ -338,6 +338,9 @@
       padding: 12px 8px; font-size: .92rem; cursor: pointer; min-height: 48px;
     }
     .stopka button.on { background: var(--akcent); color: var(--akcent-c); border-color: var(--akcent); font-weight: 700; }
+    /* r44: 🔊/🔇 — dźwięk tapnięcia: wąski przycisk obok trybów; wyłączony = przygaszony */
+    .stopka button.stopka-dzwiek { flex: 0 0 56px; max-width: 56px; font-size: 1.05rem; }
+    .stopka button.stopka-dzwiek.wylaczony { opacity: .55; }
     .wersja { text-align: center; color: var(--szary); font-size: .75rem; padding: 0 0 4px; }
 
     /* ---------- modalne ---------- */
@@ -429,7 +432,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.3"></script>
-  <script src="app.js?v=v0.6.3"></script>
+  <script src="config.js?v=v0.6.4"></script>
+  <script src="app.js?v=v0.6.4"></script>
 </body>
 </html>
