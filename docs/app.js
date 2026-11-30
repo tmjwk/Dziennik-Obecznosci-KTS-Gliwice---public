@@ -12,6 +12,22 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r50 (prośby Tomka): 1) „data… aby pokazywała tylko today(), bo trener
+ *    nie będzie wprowadzał obecności ze wsteczną datą" — POLA DATY NIE MA;
+ *    topbar pokazuje statyczny tekst dd.mm.rrrr (zawsze dziś, poza jedynym
+ *    wyjątkiem: aktywna praca tuż po północy zostaje na wczorajszym dniu
+ *    z banerem „Przejdź na dziś", patrz r43 — to nie jest wsteczne datowanie,
+ *    tylko dokończenie wczorajszej listy). S.dataRecznie i listener #data
+ *    usunięte; toast północy i banerDnia przepisane pod nowy stan.
+ *    2) „przyciski na tym pasku są bardzo nieczytelne (sortowanie, szukanie,
+ *    członkowie)" — etykiety TEKSTOWE na każdej szerokości (.lbl-tb już się
+ *    nie chowa ≤640 px), 🔍 dostał etykietę „Szukaj", .btn-ikona większa
+ *    i tłustsza czcionka, wyraźniejsze tło, .rzad1 zawija wiersz (flex-wrap)
+ *    — na telefonie przyciski schodzą do drugiego wiersza zamiast znikać.
+ *    3) „funkcja importu listy uczestników jest niepotrzebna" — przycisk
+ *    ⬇ Import, modalImportu() i akcja importujUczestnikow (backend v0.2.11)
+ *    usunięte; zostaje ＋ Dodaj (pojedynczo).
+ *
  * r48 (zgłoszenie Tomka po v0.6.6: „dźwięk ciągle jest zbyt cichy.
  * nie wiem czy podczas kasowania obecności słychać trzy tapy?"):
  * dźwięki przeprojektowane od zera (parametry r44/r46 nie wystarczały):
@@ -400,8 +416,9 @@
  * ruszał — apka otwarta przez noc pokazywała rano wczorajszy dzień
  * z wczorajszymi obecnościami, a dodanie osoby przerysowywało listę,
  * co ujawniało rozjazd. Naprawa:
- *  - S.dataRecznie: data wybrana ręcznie (pole #data) jest nietykalna
- *    dla auto-przeskoku — przeglądanie historii nie może „uciekać";
+ *  - r50: pola daty (#data) już NIE MA (trener nie wprowadza obecności
+ *    wstecz) — S.data to zawsze dziś albo wczorajszy dzień aktywnego
+ *    trenera tuż po północy (patrz wrocNaDzisiejszyDzien);
  *  - wrocNaDzisiejszyDzien(): powrót do apki (visibilitychange,
  *    pageshow z bfcache, interwał 60 s karty otwartej) przeskakuje
  *    na dziś, jeżeli dzień minął i nie wybrano daty ręcznie;
@@ -450,7 +467,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.8';
+var WERSJA_UI = 'v0.6.9';
 
 /* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
  * chwilowo, jest niepotrzebne typowemu użytkownikowi"): przycisk
@@ -641,26 +658,25 @@ function banerSerwera() {
     '</div>';
 }
 
-/* r43: baner DNIA. Lista pokazuje dzień ≠ dziś, ale data NIE została
- * wybrana ręcznie — czyli minęła północ, a trener pracuje dalej na
- * wczorajszym dniu (wrocNaDzisiejszyDzien zostawił mu go z szacunku
+/* r43: baner DNIA. Lista pokazuje dzień ≠ dziś, a od r50 NIE MA już
+ * ręcznego wyboru daty — czyli minęła północ, a trener pracuje dalej
+ * na wczorajszym dniu (wrocNaDzisiejszyDzien zostawił mu go z szacunku
  * dla aktywnej pracy). Mówimy wprost, POD JAKĄ DATĄ lecą zapisy, i
- * dajemy jeden klik na dziś. Ręczny wybór daty ma swój znak (pomarańczowe
- * pole, r42) — tego banera nie potrzebuje. */
+ * dajemy jeden klik na dziś (idzNaDzis — jedyna droga powrotu od r50). */
 function banerDnia() {
-  if (!S.stan || S.dataRecznie || S.data === lokalnaData(new Date())) return '';
+  if (!S.stan || S.data === lokalnaData(new Date())) return '';
   return '<div class="baner-aktualizacji baner-dnia" id="baner-dnia">' +
     '<span><b>Kalendarz: ' + formatujDate(lokalnaData(new Date())) +
     ' · lista: ' + formatujDate(S.data) + '</b> — minęła północ, zapisy trafiają na ' +
-    formatujDate(S.data) + ' (dzień z pola daty).</span>' +
+    formatujDate(S.data) + ' (dokończona wczorajsza lista).</span>' +
     '<button onclick="idzNaDzis()">Przejdź na dziś</button>' +
     '</div>';
 }
 
-/** r43: klik „Przejdź na dziś" z banera dnia — świadoma decyzja trenera. */
+/** r43: klik „Przejdź na dziś" z banera dnia — świadoma decyzja trenera.
+ *  r50: jedyny sposób powrotu na dziś (pola daty nie ma). */
 function idzNaDzis() {
   S.data = lokalnaData(new Date());
-  S.dataRecznie = false;
   renderuj();
   if (TOKEN && !S.wLocie && !S.kolejka.length && !S.pauza) odswiezStan(null, null, null, true);
 }
@@ -682,7 +698,7 @@ function toastPolnoc(dzis) {
    * po prostu przy dolnej krawędzi ekranu, stały odstęp */
   el.style.bottom = '20px';
   el.textContent = 'Przeszła północ — lista pokazuje dziś (' +
-    formatujDate(dzis) + '). Wczorajsze zapisy wybierzesz w polu daty.';
+    formatujDate(dzis) + '). Wczorajsze zapisy są już w arkuszu.';
   el.classList.add('pokaz');
   if (TIMER_TOASTU) clearTimeout(TIMER_TOASTU);
   TIMER_TOASTU = setTimeout(function () { el.classList.remove('pokaz'); }, 9000);
@@ -1050,18 +1066,26 @@ function renderuj() {
       '<div class="rzad1">' +
         '<span class="licznik' + (monitor.wisi ? ' leci' : '') + '" title="Obecni ustawieni (kafle: tap +1, trzy tapy −1) / potwierdzone zapisem w arkuszu. Równe liczby = wszystko przesłane.">' +
           monitorTekst() + '</span>' +
-        /* r42: klasa .data-inna wyraźnie znakuje, że przeglądany dzień
-         * to NIE dziś (pomarańczowe tło pola daty + title „wróć na dziś").
-         * Do r42 wyglądało identycznie jak bieżący dzień — główny powód,
-         * dla którego wczorajsze obecności myliły się z dzisiejszymi. */
+        /* r50 (prośba Tomka: „data… aby pokazywała tylko today(), bo trener
+         * nie będzie wprowadzał obecności ze wsteczną datą"): POLA DATY
+         * NIE MA — trener nie wybiera dnia. Wyświetlamy statyczny tekst
+         * dd.mm.rrrr; jedyny sposób być na innym dniu niż dziś to miniona
+         * północ przy aktywnej pracy (r43 — trener dokańcza wczorajszą
+         * listę); wtedy .data-inna + baner „Przejdź na dziś" (idzNaDzis).
+         * r50 wątek w komentarzu przy S.data. */
         '<span class="btn-data' + (S.data === lokalnaData(new Date()) ? '' : ' data-inna') + '"' +
-          (S.data === lokalnaData(new Date()) ? '' : ' title="Przeglądasz inny dzień niż dzisiaj — dotknij, by wrócić na dziś"') + '><span class="ikona-data">📅</span><input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '"></span>' +
+          (S.data === lokalnaData(new Date()) ? '' : ' title="Ten dzień to nie dziś — zapisy trafiają pod datę ' + formatujDate(S.data) + '. Na dziś wraca baner „Przejdź na dziś”."') + '><span class="ikona-data">📅</span><span class="data-txt">' + formatujDate(S.data) + '</span></span>' +
+        /* r50 (prośba Tomka: „przyciski na tym pasku są bardzo nieczytelne —
+         * sortowanie, szukanie, członkowie"): etykiety TEKSTOWE widoczne na
+         * KAŻDEJ szerokości (.lbl-tb nie chowa się ≤640 px — patrz index.html),
+         * większa i tłuszczona czcionka, wyraźniejsze tło; wiersz zawija się
+         * (flex-wrap), żeby etykiety się zmieściły na telefonie */
         '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">⇅<span class="lbl-tb">' +
           (S.sortowanie === 'nazwisko' ? ' Nazwisko' : ' Imię') + '</span></button>' +
-        '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">🔍</button>' +
-        /* r46: 👥 wraca do topbara na telefonie (sama ikona — .lbl-tb chowa
-         * tekst ≤640 px), bo stopka przestała być przyklejona do dołu */
-        '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie: dodaj, import, edycja">👥<span class="lbl-tb"> Członkowie</span></button>' +
+        '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">🔍<span class="lbl-tb"> Szukaj</span></button>' +
+        /* r46: 👥 wraca do topbara na telefonie (r50: z etykietą na każdej
+         * szerokości), bo stopka przestała być przyklejona do dołu */
+        '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie: dodaj, edycja">👥<span class="lbl-tb"> Członkowie</span></button>' +
       '</div>' +
       /* r29→r37: drugi wiersz szukaj rozwijany lupą — dotąd tylko mobile,
        * teraz na każdym ekranie (pole „Szukaj…" znika z pierwszego
@@ -2127,7 +2151,10 @@ function renderujCzlonkow(app) {
          * członków musi dać się wrócić BEZ scrollowania całej listy */
         '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">📋<span class="lbl-tb"> Obecność</span></button>' +
         '<span class="licznik" title="Aktywni członkowie klubu">Członkowie (' + aktywni.length + ')</span>' +
-        '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">⬇<span class="lbl-tb"> Import</span></button>' +
+        /* r50: przycisk ⬇ Import USUNIĘTY (prośba Tomka: „funkcja importu
+         * listy uczestników jest niepotrzebna") — dodawanie zostaje po
+         * pojedynczych osobach (＋ Dodaj); hurtowe listy właściciel może
+         * kiedyś wrócić wklejając bezpośrednio w arkusz. */
         '<button class="btn-ikona" id="btn-dodaj">＋<span class="lbl-tb"> Dodaj</span></button>' +
       '</div>' +
       /* r37: członkowie — szukaj rozwijane tą samą lupą co w Obecności
@@ -2185,53 +2212,6 @@ function wiek(ur) {
   var mies = d.getMonth() + 1 - Number(m[2]);
   if (mies < 0 || (mies === 0 && d.getDate() < Number(m[3]))) w--;
   return (w >= 0 && w < 130) ? String(w) : '?';
-}
-
-/** Import hurtowy: modal z polem na listę „Nazwisko Imię". */
-function modalImportu() {
-  var tlo = document.createElement('div');
-  tlo.className = 'tlo-modal';
-  tlo.innerHTML =
-    '<div class="modal">' +
-      '<h2>⬇ Import zawodników</h2>' +
-      '<p style="font-size:.85rem;color:var(--szary);margin:0 0 6px">Wklej listę — jedna osoba na wiersz:' +
-      ' <b>Nazwisko Imię</b>, opcjonalnie po przecinku grupa i data urodzenia (RRRR-MM-DD).' +
-      ' Osoby już będące w arkuszu są pomijane (bez dublowania).</p>' +
-      '<textarea id="f-import" rows="9" style="width:100%;border:1px solid var(--linia);border-radius:8px;padding:8px;font:inherit;font-size:.9rem" placeholder="Bochenek Bartosz&#10;Cygan Jakub, GR2&#10;Kotajny Karolina, GR1, 2008-04-12"></textarea>' +
-      '<div class="przyciski">' +
-        '<button class="btn-drugi" id="f-anuluj">Anuluj</button>' +
-        '<button class="btn-glowny" id="f-importuj">Importuj</button>' +
-      '</div>' +
-    '</div>';
-  document.body.appendChild(tlo);
-  tlo.querySelector('#f-anuluj').addEventListener('click', function () { tlo.remove(); });
-  tlo.querySelector('#f-importuj').addEventListener('click', function () {
-    var tekst = tlo.querySelector('#f-import').value;
-    if (!tekst.trim()) { alert('Wklej najpierw listę zawodników.'); return; }
-    var btn = tlo.querySelector('#f-importuj');
-    btn.disabled = true; btn.textContent = 'Importuję…';
-    wywolaj('importujUczestnikow', { token: TOKEN, tekst: tekst }, function (e, w) {
-      /* r45: przy błędzie formularz ZOSTAJE z wklejoną listą (do v0.6.4
-       * znikał i treść przepadała) — przycisk wraca, można poprawić */
-      if (e || !w.ok) {
-        btn.disabled = false; btn.textContent = 'Importuj';
-        if (e) alert('Błąd importu: ' + e.message); else bladModalny(w);
-        return;
-      }
-      tlo.remove();
-      var raport = 'Dodano: ' + w.dodano + ' · pominięto (już są): ' + w.pominieto;
-      if (w.bledy && w.bledy.length) {
-        raport += '\n\nWiersze z problemami (popraw i wklej ponownie tylko te):\n' + w.bledy.join('\n');
-      }
-      alert(raport);
-      // r26: lista od razu pełna (optymistyczne odświeżenie z potwierdzeniem);
-      // szczegółów nie scalamy (import zwraca tylko liczby) — dajStan
-      // dowiezie stan, retry aż go zobaczy (liczba zawodników rośnie)
-      var przed = S.stan.zawodnicy.length;
-      przyjmijStan(w, function () { /* licznik nietykalny do potwierdzenia */ },
-        function (serwer) { return serwer.zawodnicy.length >= przed + (w.dodano || 0); });
-    });
-  });
 }
 
 function modalDodajEdytuj(z) {
@@ -2468,11 +2448,10 @@ function odswiezStan(cb, proby, potwierdz, cicho) {
 function podpinz() {
   var el = function (id) { return document.getElementById(id); };
 
-  if (el('data')) el('data').addEventListener('change', function () {
-    S.data = this.value || lokalnaData(new Date());
-    S.dataRecznie = true; // r42: świadomy wybór — auto-przeskok na dziś nie rusza
-    renderuj();
-  });
+  /* r50: pola daty (#data) NIE MA — wybór dnia ręcznie zniknął (trener
+   * nie wprowadza obecności wstecz). Dzień pilnuje maszyna północna
+   * (wrocNaDzisiejszyDzien + tick): po północy aktywnej pracy trener
+   * zostaje na wczorajszym dniu z banerem „Przejdź na dziś" (idzNaDzis). */
   /* r37: szukaj ŻYJE tylko w drugim wierszu (rozwijany lupą) — na
    * desktopie i na telefonie to samo pole #szukaj-mobilny (pole #szukaj
    * z pierwszego wiersza skasowane w przeglądzie UI). */
@@ -2672,7 +2651,6 @@ function podpinzCzlonkow() {
     podpinzAkcjeCzlonkow();
   });
 
-  document.getElementById('btn-import').addEventListener('click', function () { modalImportu(); });
   document.getElementById('btn-dodaj').addEventListener('click', function () { modalDodajEdytuj(null); });
   /* r46: 📋 powrót do Obecności w topbarze (stopka leży już na końcu
    * strony — bez tego trzeba by scrollować całą listę członków) */
@@ -2952,10 +2930,9 @@ function pokazKonfiguracje() {
  *
  * Naprawa — trzy zasady:
  *  1. POWRÓT do apki (odlokowanie telefonu, karta na wierzch, powrót
- *     z bfcache) = przeskok na dziś, jeżeli dzień minął i trener NIE
- *     wybrał daty ręcznie. Ręczny wybór (S.dataRecznie) jest nietykalny
- *     do przeładowania strony — świadome przeglądanie historii nie może
- *     „uciekać" pod trenerem.
+ *     z bfcache) = przeskok na dziś, jeżeli dzień minął, a trener nie
+ *     był aktywny (r50: ręcznego wyboru daty już nie ma — jedyny
+ *     „inny dzień" to aktywna praca tuż po północy, patrz niżej).
  *  2. Pole daty ZNAKUJE dzień inny niż dziś (klasa .data-inna: pomarańczowe
  *     tło, title „wróć na dziś") — koniec z „niepozornym" wyglądem,
  *     przez który wczorajszy dzień mylił się z dzisiejszym.
@@ -2976,7 +2953,7 @@ function pokazKonfiguracje() {
  *    ale z toastem „Przeszła północ — lista pokazuje dziś", bo cicha
  *    zmiana dnia pod ręką to dokładnie to, co wydało się „duchami". */
 function wrocNaDzisiejszyDzien() {
-  if (!S.stan || S.dataRecznie) return; // ręcznie wybrana data: nietykalna
+  if (!S.stan) return;                 // r50: ręcznego wyboru daty nie ma — zawsze pilnujemy dziś
   var dzis = lokalnaData(new Date());
   if (S.data === dzis) return;          // nic się nie zmieniło
   if (Date.now() - (S.ostatniTap || 0) < AKTYWNOSC_MS) {
