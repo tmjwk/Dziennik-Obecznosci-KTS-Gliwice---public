@@ -12,6 +12,17 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r48 (zgłoszenie Tomka po v0.6.6: „dźwięk ciągle jest zbyt cichy.
+ * nie wiem czy podczas kasowania obecności słychać trzy tapy?"):
+ * dźwięki przeprojektowane od zera (parametry r44/r46 nie wystarczały):
+ *  - TRIANGLE zamiast sine (harmoniczne = wyraźnie głośniej), częstotliwości
+ *    523–1100 Hz (głośnik telefonu nie odtwarza poniżej ~500 Hz — usuwanie
+ *    opadało dotąd do 264 Hz = niesłyszalne), szczyt gain 0.7/0.55;
+ *  - CYKL KASOWANIA słychać w całości: 1/3 pojedynczy tik 660 Hz,
+ *    2/3 PODWÓJNY tik (drugi puls po 130 ms na zegarze audio — „jeszcze
+ *    jeden tap do usunięcia"), 3/3 opadający tik 784→523 Hz. Tapy
+ *    licznika są teraz RÓŻNE, nie „najcichsze" (r44 celowo je wyciszało).
+ *
  * r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
  * chwilowo. jest niepotrzebne typowemu użytkownikowi"): przycisk na
  * ekranie logowania otwiera kartę, w której WŁAŚCICIEL wkleja adres
@@ -439,7 +450,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.7';
+var WERSJA_UI = 'v0.6.8';
 
 /* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
  * chwilowo, jest niepotrzebne typowemu użytkownikowi"): przycisk
@@ -1477,21 +1488,44 @@ function dzwiekTapniecia(rodzaj) {
     var ctx = audioZywy();
     if (!ctx) return;
     var graj = function () {
-      var f = rodzaj === 'zapis' ? 660 : (rodzaj === 'usun' ? 330 : 440);
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      var t = ctx.currentTime;
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, t);
-      osc.frequency.exponentialRampToValueAtTime(rodzaj === 'zapis' ? f * 1.25 : f * 0.8, t + 0.07);
-      gain.gain.setValueAtTime(0.001, t);
-      /* r46: głośność podniesiona — szczyt 0.4/0.22 (dotąd 0.05/0.025) */
-      gain.gain.exponentialRampToValueAtTime(rodzaj === 'licznik' ? 0.22 : 0.4, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.1);
+      /* r48 (zgłoszenie Tomka po v0.6.6: „dźwięk ciągle jest zbyt cichy.
+       * nie wiem czy podczas kasowania obecności słychać trzy tapy"):
+       *  - TRIANGLE zamiast sine — harmoniczne sprawiają, że tik brzmi
+       *    wyraźnie GŁOŚNIEJ przy tym samym wzmocnieniu (czysty sine
+       *    był przyczyną połowy „cichości");
+       *  - częstotliwości 523–1100 Hz — głośnik telefonu praktycznie
+       *    nie odtwarza poniżej ~500 Hz, a usuwanie opadało do 264 Hz
+       *    (= niesłyszalne); tiki licznika też idą w górę;
+       *  - tapy 1/3 i 2/3 KASOWANIA dostają wyraźne, różne dźwięki:
+       *    1/3 pojedynczy tik, 2/3 PODWÓJNY tik („jeszcze jeden tap
+       *    do usunięcia"), 3/3 opadający tik — cały cykl słychać;
+       *  - głośniej: szczyt 0.7 (zapis/usunięcie) i 0.55 (licznik);
+       *    dotąd 0.4/0.22 nie wystarczało na sali.
+       * Ton planujemy na zegarze audio (opoznienie w ton) — bez setTimeout. */
+      var ton = function (f0, f1, szczyt, trwanie, opoznienie) {
+        var op = opoznienie || 0;
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var t = ctx.currentTime + op;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f0, t);
+        osc.frequency.exponentialRampToValueAtTime(f1, t + trwanie * 0.8);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(szczyt, t + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + trwanie);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + trwanie + 0.02);
+      };
+      if (rodzaj === 'zapis') ton(880, 1100, 0.7, 0.11);        // jasny tik W GÓRĘ
+      else if (rodzaj === 'licznik1') ton(660, 730, 0.55, 0.1); // 1/3: pojedynczy
+      else if (rodzaj === 'licznik2') {                          // 2/3: PODWÓJNY
+        ton(660, 730, 0.55, 0.09);
+        ton(660, 730, 0.55, 0.09, 0.13);
+      }
+      else if (rodzaj === 'usun') ton(784, 523, 0.7, 0.15);      // 3/3: tik W DÓŁ
+      else ton(660, 730, 0.5, 0.1);                              // nieznany: neutralny
     };
     if (ctx.state !== 'running' && ctx.resume) {
       ctx.resume().then(graj, function () { });  // r45: dopiero PO wznowieniu
@@ -1590,7 +1624,7 @@ function tapZawodnika(z) {
       delete S.timery[klucz];
       renderuj();
     }, 2000);
-    dzwiekTapniecia('licznik');   // r44: najcichszy tik tapy 1/3–2/3
+    dzwiekTapniecia('licznik' + tap.n);   // r48: 1/3 pojedynczy tik, 2/3 PODWÓJNY — cykl kasowania słychać
     renderuj();
     return;
   }
