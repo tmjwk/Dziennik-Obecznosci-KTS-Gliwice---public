@@ -117,10 +117,14 @@
       padding: 8px 10px; font-size: .95rem; min-height: 40px;
     }
     /* r37: drugi wiersz topbara (szukaj rozwijane lupą) — dotąd tylko
-     * mobile (r29), teraz WSZĘDZIE; .otwarty pokazuje wiersz */
-    .rzad2-mobilny { display: none; margin-top: 6px; }
+     * mobile (r29), teraz WSZĘDZIE; .otwarty pokazuje wiersz.
+     * r45: szuflada WRAPPUJE — pod polem szukaj mieszka wybór grup
+     * (w głównym widoku nie ma już osobnego paska grup; domyślnie
+     * „Wszyscy" — prośba Tomka z r45) */
+    .rzad2-mobilny { display: none; margin-top: 6px; flex-wrap: wrap; }
     .rzad2-mobilny.otwarty { display: flex; }
     .rzad2-mobilny .szukaj { display: block; flex: 1 1 auto; width: 100%; min-width: 0; }
+    .rzad2-mobilny .grupy-w-szufladzie { flex: 1 1 100%; padding: 0; margin-top: 8px; }
     .btn-szukaj-mobilny.on { background: rgba(255,255,255,.92); color: var(--akcent); }
     /* lupa/sort zawsze widoczne (były mobile-only w r29) */
     .btn-szukaj-mobilny, .btn-sort-mobilny { display: inline-flex; align-items: center; }
@@ -155,6 +159,10 @@
       border-style: dashed; border-color: var(--akcent); color: var(--akcent);
       background: transparent; font-weight: 700;
     }
+    /* r45: pasek aktywnego filtra grupy (jedyny ślad wyboru grupy w widoku
+     * głównym) — pojawia się TYLKO gdy wybrana grupa ≠ Wszyscy */
+    .grupy.grupy-filtr { padding: 6px 12px 2px; }
+    .grupy button.grupa-wylacz { color: var(--szary); }
 
     /* ---------- lista zawodników: siatka kafli ---------- */
     /* r40: kafel to dwa słowa, więc kolumna może być wąska — 108 px.
@@ -432,7 +440,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.4"></script>
-  <script src="app.js?v=v0.6.4"></script>
+  <script src="config.js?v=v0.6.5"></script>
+  <script src="app.js?v=v0.6.5"></script>
 </body>
 </html>

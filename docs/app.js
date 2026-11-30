@@ -12,6 +12,35 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r45 (zgłoszenia Tomka: „dźwięk nie zawsze jest aktywowany tapnięciem
+ * na telefonie (pamiętaj Android/iPhone)", „dialog dodawania użytkownika
+ * nie pokazuje stanu zapisuje, jest martwy przez co użytkownik nie wie,
+ * co się dzieje", „ukryj wybór grup w oknie głównym — domyślnie
+ * ustawienie na wszystkich"):
+ *  1) DŹWIĘK NA TELEFONACH: przeglądarki mobilne startują kontekst audio
+ *     WSTRZYMYWANYM, a resume() wraca ASYNCHRONICZNIE — w v0.6.4 ton był
+ *     planowany natychmiast po resume(), czyli na wstrzymanym zegarze →
+ *     „nie zawsze". Teraz: (a) audio odblokowuje PIERWSZY gest na stronie
+ *     (pointerdown/touchend/click — wystarczy klik „Zaloguj się"): resume
+ *     + cichy 1-próbkowy bufor (kanoniczny trik iOS); (b) ton planujemy
+ *     DOPIERO PO wznowieniu (resume().then(graj)); (c) obsługa telefonu
+ *     wstrzymującego DZIAŁAJĄCY kontekst (blokada ekranu) — ta sama
+ *     ścieżka. Uwaga sprzętowa: iPhone z przełącznikiem dzwonka
+ *     w pozycji cichej nie zagra — tego kod nie obejdzie.
+ *  2) STAN „ZAPISUJE…" W MODALACH (wzorzec importu): dodawanie/edycja
+ *     członka i grup dostaje zablokowany przycisk „Zapisuje…" (grupy:
+ *     też „Usuwa…"). To JEDNOCZEŚNIE jasny sygnał, że zapis leci, ochrona
+ *     przed drugim kliknięciem w trakcie wysyłki (dotąd: dwa kliknięcia
+ *     = DWA zawodnicy) i — przy błędzie — formularz ZOSTAJE z danymi
+ *     (dotąd znikał i wpisywane dane przepadały). Import: przy błędzie
+ *     lista zostaje (to samo).
+ *  3) WYBÓR GRUP SCHOWANY: w widoku głównym nie ma paska grup — lista
+ *     pokazuje WSZYSTKICH (domyślnie S.grupa='*'). Wybór grupy mieszka
+ *     w szufladzie lupy (🔍): pole szukaj + grupy + ＋ (dodawanie).
+ *     Gdy grupa JEST wybrana, pod topbarem widać wąski pasek aktywnego
+ *     filtra (grupa + „✕ Wszyscy") — trener wie, czemu lista jest krótka.
+ *     Tap w aktywną grupę = jej edycja (jak dotąd).
+ *
  * r44 (prośby Tomka: „wszystkie daty w apce i w arkuszu muszą być
  * w tym samym formacie, tj. dd.mm.rrrr", „dodaj jakiś delikatny
  * dźwięk potwierdzający tap"):
@@ -379,7 +408,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.4';
+var WERSJA_UI = 'v0.6.5';
 
 /* r25: najstarsza wersja API (Apps Script), z jaką ta strona umie
  * współpracować. v0.2.4 = akcje grup (dodajGrupe/edytujGrupe/usunGrupe);
@@ -980,22 +1009,37 @@ function renderuj() {
       '</div>' +
       /* r29→r37: drugi wiersz szukaj rozwijany lupą — dotąd tylko mobile,
        * teraz na każdym ekranie (pole „Szukaj…" znika z pierwszego
-       * wiersza; focus po rozwinięciu, filtrowanie w locie). */
+       * wiersza; focus po rozwinięciu, filtrowanie w locie).
+       * r45 (prośba Tomka: „ukryj wybór grup w oknie głównym — domyślnie
+       * ustawienie na wszystkich"): wybór grup MIESZKA w tej szufladzie,
+       * pod polem szukaj. W głównym widoku zero paska grup — domyślnie
+       * lista pokazuje WSZYSTKICH (S.grupa='*'); gdy grupa jest wybrana,
+       * pod topbarem pojawia się wąski pasek aktywnego filtra (niżej). */
       '<div class="rzad2 rzad2-mobilny' + (S.szukane ? ' otwarty' : '') + '" id="rzad2-mobilny"' + (S.szukane ? ' data-otwarty="1"' : '') + '>' +
         '<input class="szukaj" id="szukaj-mobilny" type="search" placeholder="Szukaj…" value="' + esc(S.szukane) + '">' +
+        '<div class="grupy grupy-w-szufladzie">' +
+          przyciskGrupy('*', 'Wszystkie') +
+          S.stan.grupy.map(function (g) {
+            return przyciskGrupy(g.kod, g.nazwa || g.kod);
+          }).join('') +
+          // r24: zarządzanie grupami z apki („zmiany tylko przez apkę");
+          // puste grupy w arkuszu = ten jedyny przycisk zamiast pustego paska
+          (S.stan.grupy.length === 0
+            ? '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj pierwszą grupę">＋ Dodaj grupę</button>'
+            : '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj grupę">＋</button>') +
+        '</div>' +
       '</div>' +
     '</div>' +
-    '<div class="grupy">' +
-      przyciskGrupy('*', 'Wszystkie') +
-      S.stan.grupy.map(function (g) {
-        return przyciskGrupy(g.kod, g.nazwa || g.kod);
-      }).join('') +
-      // r24: zarządzanie grupami z apki („zmiany tylko przez apkę");
-      // puste grupy w arkuszu = ten jedyny przycisk zamiast pustego paska
-      (S.stan.grupy.length === 0
-        ? '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj pierwszą grupę">＋ Dodaj grupę</button>'
-        : '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj grupę">＋</button>') +
-    '</div>' +
+    /* r45: pasek aktywnego filtra — TYLKO gdy wybrana grupa (S.grupa !==
+     * '*'): bez niego trener by nie wiedział, czemu lista jest krótka.
+     * Dotknięcie aktywnej grupy = jej edycja (istniejąca delegacja .grupy
+     * button), „✕ Wszyscy" = powrót do pełnej listy. */
+    (S.grupa !== '*'
+      ? '<div class="grupy grupy-filtr">' +
+          przyciskGrupy(S.grupa, nazwaGrupy(S.grupa)) +
+          '<button data-grupa="*" class="grupa-wylacz" title="Pokaż wszystkich zawodników">✕ Wszyscy</button>' +
+        '</div>'
+      : '') +
     banerWersji() +
     banerSerwera() +
     banerPauzy() +
@@ -1024,6 +1068,16 @@ function renderuj() {
 
 function przyciskGrupy(kod, etykieta) {
   return '<button data-grupa="' + esc(kod) + '" class="' + (S.grupa === kod ? 'on' : '') + '">' + esc(etykieta) + '</button>';
+}
+
+/* r45: etykieta grupy do paska aktywnego filtra — pełna nazwa z kodem
+ * (np. „Sobota rano (GR2)"); sama nazwa, gdy jej nie ma. */
+function nazwaGrupy(kod) {
+  var n = '';
+  (S.stan && S.stan.grupy ? S.stan.grupy : []).forEach(function (g) {
+    if (g.kod === kod) n = g.nazwa || '';
+  });
+  return n ? n + ' (' + kod + ')' : kod;
 }
 
 /* r24: modal dodania/edycji grupy. Nowa grupa → dodajGrupe; istniejąca
@@ -1057,10 +1111,19 @@ function modalGrupy(g) {
       if (!confirm('Usunąć grupę ' + g.kod + (g.nazwa ? ' (' + g.nazwa + ')' : '') + '?\n' +
           'Zawodników w tej grupie: ' + ile + '.\n' +
           'Zawodnicy zostają w arkuszu — przydzielisz ich do innej grupy przy edycji.')) return;
+      /* r45: stan „Usuwa…" + blokada (jak „Zapisuje…" w modalu członka) */
+      var btnUsun = tlo.querySelector('#f-gusun');
+      var etykietaUsun = btnUsun.textContent;
+      btnUsun.disabled = true;
+      btnUsun.textContent = 'Usuwa…';
       wywolaj('usunGrupe', { token: TOKEN, kod: g.kod }, function (e, w) {
+        if (e || !w.ok) {
+          btnUsun.disabled = false;
+          btnUsun.textContent = etykietaUsun;
+          if (e) alert('Błąd: ' + e.message); else bladModalny(w);
+          return;
+        }
         tlo.remove();
-        if (e) { alert('Błąd: ' + e.message); return; }
-        if (!w.ok) { bladModalny(w); return; }
         if (S.grupa === g.kod) S.grupa = '*';
         // r26: optymistyczne usunięcie lokalne + odświeżenie z potwierdzeniem
         przyjmijStan(w, function (stan) {
@@ -1077,9 +1140,19 @@ function modalGrupy(g) {
     var nazwa = (tlo.querySelector('#f-gnazwa').value || '').trim();
     var dni = (tlo.querySelector('#f-gdni').value || '').trim();
     if (!kod) { alert('Podaj kod grupy (np. GR1).'); return; }
+    /* r45: stan „Zapisuje…" + blokada — dialog nie jest „martwy" w trakcie
+     * wysyłki; przy błędzie formularz zostaje z danymi */
+    var btnGZapisz = tlo.querySelector('#f-gzapisz');
+    var etykietaGZapisz = btnGZapisz.textContent;
+    btnGZapisz.disabled = true;
+    btnGZapisz.textContent = 'Zapisuje…';
     var zakoncz = function (e, w) {
-      if (e) { alert('Błąd zapisu: ' + e.message); return; }
-      if (!w.ok) { bladModalny(w); return; }
+      if (e || !w.ok) {
+        btnGZapisz.disabled = false;
+        btnGZapisz.textContent = etykietaGZapisz;
+        if (e) alert('Błąd zapisu: ' + e.message); else bladModalny(w);
+        return;
+      }
       tlo.remove();
       // r26: grupa widoczna OD RAZU (optymistycznie), a odświeżenie
       // potwierdza ją z arkusza (retry, gdy odczyt jeszcze nie widzi)
@@ -1301,36 +1374,80 @@ function dymekBledu() {
 /* r44: delikatny dźwięk potwierdzenia tapnięcia (prośba Tomka). Web Audio,
  * dźwięk SYNTETYCZNY (zero plików do pobierania): krótki tik ~70 ms,
  * wyższy przy zapisie (660→825 Hz), niższy przy usuwaniu (330→264 Hz),
- * najcichszy przy taponach licznika 1/3 i 2/3. Kontekst audio zakładamy
- * dopiero W REAKCJI NA TAP (wymóg przeglądarek mobilnych — dźwięk może
- * wystartować tylko po geście użytkownika) i trzymamy do końca sesji.
- * Brak AudioContext (stare przeglądarki, headless) = cisza, NIGDY błąd —
- * cały dźwięk w try/catch. Wyciszenie: przełącznik 🔊/🔇 w stopce (obok trybów). */
+ * najcichszy przy taponach licznika 1/3 i 2/3. Brak AudioContext (stare
+ * przeglądarki, headless) = cisza, NIGDY błąd — cały dźwięk w try/catch.
+ * Wyciszenie: przełącznik 🔊/🔇 w stopce (obok trybów).
+ *
+ * r45 (zgłoszenie Tomka: „dźwięk nie zawsze jest aktywowany tapnięciem
+ * na telefonie — pamiętaj Android/iPhone"): przeglądarki mobilne
+ * startują kontekst audio WSTRZYMYWANYM (polityka autoplay) i resume()
+ * wraca ASYNCHRONICZNIE — w r44 ton był planowany NATYCHMIAST po
+ * resume(), czyli na wstrzymanym zegarze → grał „nie zawsze". Teraz:
+ *  1) ODBLOKOWANIE przy PIERWSZYM geście na stronie (pointerdown/
+ *     touchend/click — wystarczy klik „Zaloguj się"): resume + cichy
+ *     1-próbkowy bufor (kanoniczny trik iOS — bez tego pierwszy
+ *     dźwięk potrafi być niemy mimo „poprawnego" kodu);
+ *  2) ton planujemy DOPIERO PO wznowieniu (resume().then(graj)) —
+ *     zegar wtedy już tyka. Telefon potrafi też wstrzymać DZIAŁAJĄCY
+ *     kontekst (blokada ekranu) — obsługa ta sama.
+ * Kontekst trzymamy do końca życia strony (każde ładowanie = świeże
+ * odblokowanie). Uwaga sprzętowa: iPhone z przełącznikiem dzwonka
+ * w pozycji cichej nie zagra — tego kod nie obejdzie. */
 var AUDIO_CTX = null;
+function audioKontekst() {
+  if (!AUDIO_CTX) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      AUDIO_CTX = new AC();
+    } catch (ign) { AUDIO_CTX = null; }
+  }
+  return AUDIO_CTX;
+}
 function dzwiekTapniecia(rodzaj) {
   if (!S.dzwiek) return;
   try {
-    if (!AUDIO_CTX) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      AUDIO_CTX = new AC();
+    var ctx = audioKontekst();
+    if (!ctx) return;
+    var graj = function () {
+      var f = rodzaj === 'zapis' ? 660 : (rodzaj === 'usun' ? 330 : 440);
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      var t = ctx.currentTime;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(rodzaj === 'zapis' ? f * 1.25 : f * 0.8, t + 0.06);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(rodzaj === 'licznik' ? 0.025 : 0.05, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.08);
+    };
+    if (ctx.state !== 'running' && ctx.resume) {
+      ctx.resume().then(graj, function () { });  // r45: dopiero PO wznowieniu
+    } else {
+      graj();
     }
-    if (AUDIO_CTX.state === 'suspended') AUDIO_CTX.resume();
-    var f = rodzaj === 'zapis' ? 660 : (rodzaj === 'usun' ? 330 : 440);
-    var osc = AUDIO_CTX.createOscillator();
-    var gain = AUDIO_CTX.createGain();
-    var t = AUDIO_CTX.currentTime;
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(f, t);
-    osc.frequency.exponentialRampToValueAtTime(rodzaj === 'zapis' ? f * 1.25 : f * 0.8, t + 0.06);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(rodzaj === 'licznik' ? 0.025 : 0.05, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    osc.connect(gain);
-    gain.connect(AUDIO_CTX.destination);
-    osc.start(t);
-    osc.stop(t + 0.08);
   } catch (ign) { /* cisza — dźwięk nie ma prawa zepsuć tapnięcia */ }
+}
+/* r45: odblokowanie audio na telefonach — wystarczy PIERWSZA interakcja
+ * na stronie (klik „Zaloguj się" jest gestem). Idempotentne i ciche;
+ * nie robi nic przy wyciszonym dźwięku (🔇) ani bez AudioContext. */
+function odblokujAudio() {
+  if (!S.dzwiek) return;
+  try {
+    var ctx = audioKontekst();
+    if (!ctx) return;
+    if (ctx.state !== 'running' && ctx.resume) ctx.resume();
+    if (ctx.createBuffer && ctx.createBufferSource) {
+      var zrodlo = ctx.createBufferSource();   // cichy bufor = unlock iOS
+      zrodlo.buffer = ctx.createBuffer(1, 1, 22050);
+      zrodlo.connect(ctx.destination);
+      zrodlo.start(0);
+    }
+  } catch (ign) { /* cisza */ }
 }
 
 /* r44: zapamiętany wybór dźwięku (localStorage, jak sesja) — czytany raz
@@ -1987,9 +2104,14 @@ function modalImportu() {
     var btn = tlo.querySelector('#f-importuj');
     btn.disabled = true; btn.textContent = 'Importuję…';
     wywolaj('importujUczestnikow', { token: TOKEN, tekst: tekst }, function (e, w) {
+      /* r45: przy błędzie formularz ZOSTAJE z wklejoną listą (do v0.6.4
+       * znikał i treść przepadała) — przycisk wraca, można poprawić */
+      if (e || !w.ok) {
+        btn.disabled = false; btn.textContent = 'Importuj';
+        if (e) alert('Błąd importu: ' + e.message); else bladModalny(w);
+        return;
+      }
       tlo.remove();
-      if (e) { alert('Błąd importu: ' + e.message); return; }
-      if (!w.ok) { bladModalny(w); return; }
       var raport = 'Dodano: ' + w.dodano + ' · pominięto (już są): ' + w.pominieto;
       if (w.bledy && w.bledy.length) {
         raport += '\n\nWiersze z problemami (popraw i wklej ponownie tylko te):\n' + w.bledy.join('\n');
@@ -2016,7 +2138,7 @@ function modalDodajEdytuj(z) {
   // r24: brak grup w arkuszu → nie da się dodać członka (grupa wymagana);
   // kierujemy na ＋ zamiast cichego domyślnego GR1 (apka = jedyny interfejs)
   if (grupyOpcje.length === 0) {
-    alert('Najpierw dodaj grupę (przycisk ＋ na liście obecności), potem dodawaj zawodników.');
+    alert('Najpierw dodaj grupę (lupa 🔍 na górze → ＋ Dodaj grupę), potem dodawaj zawodników.');
     return;
   }
   tlo.innerHTML =
@@ -2063,10 +2185,27 @@ function modalDodajEdytuj(z) {
     if (sel.value === '__nowa' && !grupa) { alert('Podaj kod nowej grupy (np. GR1).'); return; }
     if (!grupa) { alert('Wybierz grupę (albo utwórz nową).'); return; }
 
+    /* r45 (zgłoszenie Tomka: „dialog nie pokazuje stanu zapisuje, jest
+     * martwy — użytkownik nie wie, co się dzieje"): przycisk dostaje
+     * stan „Zapisuje…" + blokadę — to JEDNOCZEŚNIE ochrona przed drugim
+     * kliknięciem w trakcie wysyłki (do v0.6.4 dubel klik = DWA zawodniki,
+     * każde dodajCzlonka ma własne ID) i jasny sygnał, że zapis leci.
+     * Wzorzec z modala importu („Importuję…"); przy błędzie formularz
+     * ZOSTAJE z danymi (do v0.6.4 znikał i wpisywane dane przepadały). */
+    var btnZapisz = tlo.querySelector('#f-zapisz');
+    var etykietaZapisz = btnZapisz.textContent;
+    btnZapisz.disabled = true;
+    btnZapisz.textContent = 'Zapisuje…';
+
     var zakoncz = function (e, w) {
+      if (e || !w.ok) {
+        // błąd: formularz zostaje (dane nie przepadają), przycisk wraca
+        btnZapisz.disabled = false;
+        btnZapisz.textContent = etykietaZapisz;
+        if (e) alert('Błąd zapisu: ' + e.message); else bladModalny(w);
+        return;
+      }
       tlo.remove();
-      if (e) { alert('Błąd zapisu: ' + e.message); return; }
-      if (!w.ok) { bladModalny(w); return; }
       // r26: nowy członek widoczny od razu (id zwraca backend), edycja
       // scalana lokalnie; dajStan potwierdza z arkusza (z retry)
       if (z) {
@@ -2737,6 +2876,12 @@ function start() {
   // ZAWSZE do najnowszej (ustalenie z właścicielem, „ważne!").
   sprawdzWersjeStrony();
   initDzwieku();   // r44: zapamiętany wybór 🔊/🔇 (localStorage) zanim padnie pierwszy render
+  // r45: audio odblokowuje się PIERWSZYM gestem na stronie (Android/iPhone
+  // startują kontekst wstrzymany — bez tego pierwszy dźwięk bywa niemy).
+  // pointerdown = dotyk i mysz; touchend/click = starsze przeglądarki.
+  ['pointerdown', 'touchend', 'click'].forEach(function (zdarzenie) {
+    document.addEventListener(zdarzenie, odblokujAudio, { capture: true, passive: true });
+  });
   // r17 (ekran logowania ma być PIERWSZY, zawsze): konfiguracja strony
   // nie blokuje wejścia — braki pokazuje żółta kartka na ekranie
   // logowania, kartę ustawień otwiera właściciel linkiem na dole.
