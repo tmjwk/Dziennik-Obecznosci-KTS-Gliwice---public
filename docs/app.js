@@ -12,6 +12,16 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r52 (prośba Tomka): „w menu głównym jest data poprzedzona ikonką
+ *  kalendarza — usuń ikonkę kalendarza na początku i na końcu".
+ *  1) emoji 📅 PRZED polem daty usunięte z markupu topbara (razem
+ *  z regułą CSS .ikona-data); 2) systemowa ikonka kalendarza
+ *  WEWNĄTRZ pola date ukryta (::-webkit-calendar-picker-indicator
+ *  display:none) — działa w Chromium/Safari/Edge, czyli na telefonach
+ *  trenerów; tap w pole nadal otwiera kalendarz. Pole „Data urodzenia"
+ *  w modalu członka zachowuje wskaźnik (tam ułatwia wybór daty).
+ *  Część (b) prośby odłożona na później („później. ok?").
+ *
  * r51 (prośba Tomka): „w przycisku dodawania nowego członka /
  *  uczestnika ukryj pole grupa" — w modalu DODAWANIA pole Grupa
  *  jest niewidoczne (display:none), nowy członek trafia do pierwszej
@@ -459,7 +469,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.10';
+var WERSJA_UI = 'v0.6.11';
 
 /* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
  * chwilowo, jest niepotrzebne typowemu użytkownikowi"): przycisk
@@ -1064,7 +1074,15 @@ function renderuj() {
          * Do r42 wyglądało identycznie jak bieżący dzień — główny powód,
          * dla którego wczorajsze obecności myliły się z dzisiejszymi. */
         '<span class="btn-data' + (S.data === lokalnaData(new Date()) ? '' : ' data-inna') + '"' +
-          (S.data === lokalnaData(new Date()) ? '' : ' title="Przeglądasz inny dzień niż dzisiaj — dotknij, by wrócić na dziś"') + '><span class="ikona-data">📅</span><input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '"></span>' +
+          (S.data === lokalnaData(new Date()) ? '' : ' title="Przeglądasz inny dzień niż dzisiaj — dotknij, by wrócić na dziś"') +
+          /* r52 (prośba Tomka: „usuń ikonkę kalendarza na początku
+           * i na końcu"): 1) emoji 📅 PRZED polem daty usunięte z markupu;
+           * 2) systemowa ikonka kalendarza WEWNĄTRZ pola date ukryta
+           * w CSS (::-webkit-calendar-picker-indicator w index.html).
+           * Pole działa bez zmian — na telefonie tap w pole i tak
+           * otwiera kalendarz; na desktopie datę wpisuje się ręcznie
+           * lub banerem „Przejdź na dziś" (r42, bez zmian). */
+          '><input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '"></span>' +
         '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">⇅<span class="lbl-tb">' +
           (S.sortowanie === 'nazwisko' ? ' Nazwisko' : ' Imię') + '</span></button>' +
         '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">🔍</button>' +

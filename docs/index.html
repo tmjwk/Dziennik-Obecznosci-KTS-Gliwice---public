@@ -94,8 +94,8 @@
     }
     .btn-ikona:active { background: rgba(255,255,255,.3); }
     /* r37: data KOMPAKTOWA wszędzie (punkt 3) — mniejsza czcionka i
-     * węższy padding niż r27; emoji 📅 tylko na dużych ekranach (≥1024px),
-     * gdzie nie zabiera miejsca */
+     * węższy padding niż r27. r52: emoji 📅 przed datą USUNIĘTE
+     * (prośba Tomka — „usuń ikonkę kalendarza na początku i na końcu"). */
     .btn-data { display: flex; align-items: center; gap: 0; background: rgba(255,255,255,.14); color: var(--akcent-c); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 3px 6px; min-height: 40px; }
     /* r42: przeglądany dzień ≠ dziś — wyraźny pomarańczowy sygnał
      * (wczorajszy dzień nie może wyglądać jak bieżący) */
@@ -106,9 +106,19 @@
       font-size: .8rem; font-family: inherit; min-height: 34px;
       color-scheme: dark; width: 104px; padding: 0 2px;
     }
+    /* r52: systemowa ikonka kalendarza WEWNĄTRZ pola daty UKRYTA
+     * (druga część prośby Tomka — „na końcu"). Działa w Chromium/Safari/
+     * Edge (Android, iPhone, desktop — wskaźnik przeglądarki); na
+     * telefonie tap w pole i tak otwiera kalendarz, na desktopie datę
+     * wpisuje się ręcznie. Dotyczy tylko pola daty w topbarze —
+     * „Data urodzenia" w modalu członka zachowuje wskaźnik (wygodny
+     * do wyboru daty urodzenia). */
+    input[type="date"].data-input::-webkit-calendar-picker-indicator {
+      display: none;
+      -webkit-appearance: none;
+    }
     @media (min-width: 1024px) {
       .btn-data { padding: 4px 8px; }
-      .topbar .ikona-data { display: inline; font-size: .9rem; }
       .topbar .btn-data .data-input { font-size: .85rem; width: auto; }
     }
     .szukaj {
@@ -452,7 +462,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.10"></script>
-  <script src="app.js?v=v0.6.10"></script>
+  <script src="config.js?v=v0.6.11"></script>
+  <script src="app.js?v=v0.6.11"></script>
 </body>
 </html>
