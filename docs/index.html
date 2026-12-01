@@ -396,7 +396,9 @@
     /* r44: 🔊/🔇 — dźwięk tapnięcia: wąski przycisk obok trybów; wyłączony = przygaszony */
     .stopka button.stopka-dzwiek { flex: 0 0 56px; max-width: 56px; font-size: 1.05rem; }
     .stopka button.stopka-dzwiek.wylaczony { opacity: .55; }
-    .wersja { text-align: center; color: var(--szary); font-size: .75rem; padding: 0 0 4px; }
+    /* r56 (prośba Tomka): wersja/Wyloguj leży POD przyciskami trybów —
+     * odstęp od przycisków od góry (dotąd od dołu, bo było nad nimi) */
+    .wersja { text-align: center; color: var(--szary); font-size: .75rem; padding: 6px 0 0; }
 
     /* ---------- modalne ---------- */
     .tlo-modal {
@@ -493,7 +495,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.13"></script>
-  <script src="app.js?v=v0.6.13"></script>
+  <script src="config.js?v=v0.6.14"></script>
+  <script src="app.js?v=v0.6.14"></script>
 </body>
 </html>

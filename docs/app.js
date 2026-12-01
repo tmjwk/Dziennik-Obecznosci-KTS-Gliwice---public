@@ -483,7 +483,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.13';
+var WERSJA_UI = 'v0.6.14';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -1191,8 +1191,8 @@ function renderuj() {
       (lista.length === 0 ? '<p class="oplucie" style="text-align:center">Brak zawodników spełniających kryteria.</p>' : '') +
     '</div>' +
     '<div class="stopka">' +
-      '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
-        ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
+      /* r56 (prośba Tomka): e-mail/wersja/Wyloguj POD przyciskami trybów —
+       * tryby i dźwięk (najczęstsze dotknięcia) idą na górę stopki */
       '<div class="wiersz">' +
         '<button class="on" id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
         '<button id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
@@ -1200,6 +1200,8 @@ function renderuj() {
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
           (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
       '</div>' +
+      '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
+        ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
     '</div>';
 
   app.innerHTML = html;
@@ -2246,8 +2248,8 @@ function renderujCzlonkow(app) {
       (S.bladAkcji ? '<p class="oplucie" style="color:var(--blad)">Ostatnia operacja się nie powiodła: ' + esc(S.bladAkcji) + ' — spróbuj ponownie.</p>' : '') +
     '</div>' +
     '<div class="stopka">' +
-      '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
-        ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
+      /* r56 (prośba Tomka): e-mail/wersja/Wyloguj POD przyciskami trybów
+       * — jednolita kolejność jak w widoku Obecności */
       '<div class="wiersz">' +
         '<button id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
         '<button class="on" id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
@@ -2255,6 +2257,8 @@ function renderujCzlonkow(app) {
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
           (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
       '</div>' +
+      '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
+        ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
     '</div>';
 
   podpinzCzlonkow();
