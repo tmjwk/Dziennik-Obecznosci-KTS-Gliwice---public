@@ -63,7 +63,7 @@
      * i „👥 Członkowie" (na ≤640px chowane CSS-em — tam od r29 siedzi
      * w pasku na dole ekranu). Bez tytułu „Obecność", bez pola szukaj
      * w pierwszym wierszu, bez przełącznika A→Z. */
-    .topbar .rzad1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .topbar .rzad1 { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
     /* r39: pill MONITORA OBECNOŚCI „X/Y obecnych" (lewa = ustawieni
      * lokalnie, prawa = potwierdzeni w arkuszu — patrz monitorPrzesylania
      * w app.js). Neutralny (mgiełka + grafit, 13.3:1), gdy wszystko
@@ -86,28 +86,30 @@
     @media (prefers-reduced-motion: reduce) {
       .topbar .licznik.leci { animation: none; }
     }
-    /* r50 (prośba Tomka: „przyciski są bardzo nieczytelne"): większa,
-     * tłustsza czcionka, wyraźniejsze tło i obwódka — ikona + PEŁNY
-     * napis (⇅ Imię, 🔍 Szukaj, 👥 Członkowie) na każdej szerokości */
     .btn-ikona {
-      background: rgba(255,255,255,.22); color: #FFFFFF;
-      border: 1px solid rgba(255,255,255,.5); border-radius: 8px;
-      min-width: 44px; min-height: 42px; padding: 5px 12px;
-      font-size: .9rem; font-weight: 600;
+      background: rgba(255,255,255,.14); color: var(--akcent-c);
+      border: 1px solid rgba(255,255,255,.35); border-radius: 8px;
+      min-width: 44px; min-height: 40px; padding: 4px 10px; font-size: .85rem;
       cursor: pointer; flex-shrink: 0; white-space: nowrap;
     }
-    .btn-ikona:active { background: rgba(255,255,255,.35); }
-    /* r50: data STATYCZNA (pola daty nie ma — trener nie wybiera dnia),
-     * tekst dd.mm.rrrr zamiast inputu; emoji 📅 tylko ≥1024 px */
-    .btn-data { display: flex; align-items: center; gap: 0; background: rgba(255,255,255,.22); color: #FFFFFF; border: 1px solid rgba(255,255,255,.5); border-radius: 8px; padding: 3px 8px; min-height: 42px; }
-    .btn-data .data-txt { font-size: .9rem; font-weight: 600; white-space: nowrap; }
-    /* r42: przeglądany dzień ≠ dziś (możliwe tylko tuż po północy) —
-     * wyraźny pomarańczowy sygnał */
-    .btn-data.data-inna { background: rgba(255,107,53,.28); border-color: #FF6B35; }
-    .btn-data.data-inna .data-txt { color: #FFB38A; font-weight: 700; }
+    .btn-ikona:active { background: rgba(255,255,255,.3); }
+    /* r37: data KOMPAKTOWA wszędzie (punkt 3) — mniejsza czcionka i
+     * węższy padding niż r27; emoji 📅 tylko na dużych ekranach (≥1024px),
+     * gdzie nie zabiera miejsca */
+    .btn-data { display: flex; align-items: center; gap: 0; background: rgba(255,255,255,.14); color: var(--akcent-c); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 3px 6px; min-height: 40px; }
+    /* r42: przeglądany dzień ≠ dziś — wyraźny pomarańczowy sygnał
+     * (wczorajszy dzień nie może wyglądać jak bieżący) */
+    .btn-data.data-inna { background: rgba(255,107,53,.22); border-color: #FF6B35; }
+    .btn-data.data-inna .data-input { color: #FFB38A; font-weight: 600; }
+    input[type="date"].data-input {
+      background: transparent; color: var(--akcent-c); border: none;
+      font-size: .8rem; font-family: inherit; min-height: 34px;
+      color-scheme: dark; width: 104px; padding: 0 2px;
+    }
     @media (min-width: 1024px) {
-      .btn-data { padding: 4px 10px; }
+      .btn-data { padding: 4px 8px; }
       .topbar .ikona-data { display: inline; font-size: .9rem; }
+      .topbar .btn-data .data-input { font-size: .85rem; width: auto; }
     }
     .szukaj {
       flex: 1 1 130px; min-width: 110px;
@@ -129,15 +131,18 @@
     .btn-sort-mobilny { padding: 4px 10px; font-size: .85rem; white-space: nowrap; }
     .btn-szukaj-mobilny { min-width: 44px; padding: 4px 8px; }
     @media (max-width: 640px) {
-      /* r50: ETYKIETY ZOSTAJĄ na telefonie (prośba Tomka: „przyciski na tym
-       * pasku są bardzo nieczytelne") — .lbl-tb już się nie chowa; żeby
-       * zmieścić pełne napisy, wiersz topbara ZAWIJA się do drugiej linii
-       * (licznik + data | przyciski) zamiast ścinać tekst do samych ikon */
-      .topbar .rzad1 { gap: 4px; flex-wrap: wrap; }
+      /* telefon: ciaśniej. r46: „👥 Członkowie" WRACA do topbara (sama
+       * ikona — tekst chowa .lbl-tb), bo stopka przestaje być przyklejona
+       * i nie można na niej polegać w nawigacji (r29 chowało ją tu,
+       * gdy tryby siedziały w stałym pasku na dole ekranu) */
+      .topbar .rzad1 { gap: 4px; }
       .topbar .licznik { font-size: .78rem; padding: 3px 6px; }
-      .btn-ikona { padding: 5px 10px; }
-      .topbar .btn-data { padding: 3px 6px; }
-      .topbar .btn-data .data-txt { font-size: .85rem; }
+      .lbl-tb { display: none; }   /* ikony bez etykiet (⇅, 👥, 📋, ⬇, ＋) */
+      .btn-ikona { padding: 4px 8px; }
+      .btn-sort-mobilny { padding: 4px 10px; font-size: .8rem; }
+      .btn-szukaj-mobilny { min-width: 40px; padding: 4px 6px; }
+      .topbar .btn-data { padding: 3px 4px; }
+      .topbar .btn-data .data-input { font-size: .78rem; min-height: 32px; width: 88px; }
     }
 
     /* ---------- zakładki grup ---------- */
@@ -447,7 +452,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.9"></script>
-  <script src="app.js?v=v0.6.9"></script>
+  <script src="config.js?v=v0.6.10"></script>
+  <script src="app.js?v=v0.6.10"></script>
 </body>
 </html>
