@@ -94,32 +94,35 @@
     }
     .btn-ikona:active { background: rgba(255,255,255,.3); }
     /* r37: data KOMPAKTOWA wszędzie (punkt 3) — mniejsza czcionka i
-     * węższy padding niż r27. r52: emoji 📅 przed datą USUNIĘTE
-     * (prośba Tomka — „usuń ikonkę kalendarza na początku i na końcu"). */
-    .btn-data { display: flex; align-items: center; gap: 0; background: rgba(255,255,255,.14); color: var(--akcent-c); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 3px 6px; min-height: 40px; }
+     * węższy padding niż r27. r52: emoji 📅 przed datą USUNIĘTE.
+     * r53: data widoczna jako NASZ tekst (.data-tekst), a prawdziwe
+     * pole date to NIEWIDZIALNA nakładka — patrz niżej. */
+    .btn-data { display: flex; align-items: center; gap: 0; background: rgba(255,255,255,.14); color: var(--akcent-c); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 3px 6px; min-height: 40px; position: relative; }
     /* r42: przeglądany dzień ≠ dziś — wyraźny pomarańczowy sygnał
      * (wczorajszy dzień nie może wyglądać jak bieżący) */
     .btn-data.data-inna { background: rgba(255,107,53,.22); border-color: #FF6B35; }
-    .btn-data.data-inna .data-input { color: #FFB38A; font-weight: 600; }
+    .btn-data.data-inna .data-tekst { color: #FFB38A; font-weight: 600; }
+    /* r53: WIDOCZNA data = nasz tekst (DD.MM.YYYY); pastylka zwęża
+     * się do szerokości tekstu — nic nie zabiera miejsca */
+    .data-tekst { padding: 0 8px; line-height: 34px; white-space: nowrap; font-size: .8rem; }
+    /* r53: prawdziwe pole #data = niewidzialna nakładka na CAŁEJ
+     * pastylce (position:absolute; opacity:0). Systemowa ikonka
+     * kalendarza rysuje się WEWNĄTRZ pola, więc wraz z nim jest
+     * niewidzialna w KAŻDEJ przeglądarce — reguła ::-webkit-calendar-
+     * picker-indicator z r52 działała tylko w Chromium/Safari (Firefox
+     * jej nie zna — ikonka została, zrzut Tomka). Wskaźnik celowo
+     * NIE jest display:none: jest niewidzialny, ale KLIKALNY, więc
+     * na desktopie klik w prawą stronę pastylki wciąż otwiera
+     * kalendarz; tap w pastylkę na telefonie otwiera go jak dotąd. */
     input[type="date"].data-input {
-      background: transparent; color: var(--akcent-c); border: none;
-      font-size: .8rem; font-family: inherit; min-height: 34px;
-      color-scheme: dark; width: 104px; padding: 0 2px;
-    }
-    /* r52: systemowa ikonka kalendarza WEWNĄTRZ pola daty UKRYTA
-     * (druga część prośby Tomka — „na końcu"). Działa w Chromium/Safari/
-     * Edge (Android, iPhone, desktop — wskaźnik przeglądarki); na
-     * telefonie tap w pole i tak otwiera kalendarz, na desktopie datę
-     * wpisuje się ręcznie. Dotyczy tylko pola daty w topbarze —
-     * „Data urodzenia" w modalu członka zachowuje wskaźnik (wygodny
-     * do wyboru daty urodzenia). */
-    input[type="date"].data-input::-webkit-calendar-picker-indicator {
-      display: none;
-      -webkit-appearance: none;
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0; background: transparent; border: none;
+      padding: 0; margin: 0; font: inherit;
+      color-scheme: dark; cursor: pointer;
     }
     @media (min-width: 1024px) {
       .btn-data { padding: 4px 8px; }
-      .topbar .btn-data .data-input { font-size: .85rem; width: auto; }
+      .topbar .btn-data .data-tekst { font-size: .85rem; }
     }
     .szukaj {
       flex: 1 1 130px; min-width: 110px;
@@ -152,7 +155,7 @@
       .btn-sort-mobilny { padding: 4px 10px; font-size: .8rem; }
       .btn-szukaj-mobilny { min-width: 40px; padding: 4px 6px; }
       .topbar .btn-data { padding: 3px 4px; }
-      .topbar .btn-data .data-input { font-size: .78rem; min-height: 32px; width: 88px; }
+      .topbar .btn-data .data-tekst { font-size: .78rem; line-height: 32px; }
     }
 
     /* ---------- zakładki grup ---------- */
@@ -462,7 +465,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.11"></script>
-  <script src="app.js?v=v0.6.11"></script>
+  <script src="config.js?v=v0.6.12"></script>
+  <script src="app.js?v=v0.6.12"></script>
 </body>
 </html>

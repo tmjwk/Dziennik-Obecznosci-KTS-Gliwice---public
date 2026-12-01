@@ -12,6 +12,20 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r53 (prośba Tomka po zrzucie ekranu: „wykryta przez Ciebie ikonka musi
+ *  zostać ukryta / skasowana we wszystkich wersjach — tj. stacjonarna
+ *  i mobilna (Android/iPhone), nie chcę tej ikonki, bo zajmuje miejsce"):
+ *  na zrzucie wciąż widoczna systemowa ikonka kalendarza WEWNĄTRZ pola
+ *  daty — reguła ::-webkit-calendar-picker-indicator z r52 działa tylko
+ *  w Chromium/Safari (Firefox nie zna tego pseudo-elementu), więc
+ *  zmiana na rozwiązanie NIEZALEŻNE od przeglądarki: widoczna data to
+ *  NASZ tekst (.data-tekst, DD.MM.YYYY), a prawdziwe pole #data to
+ *  niewidzialna nakładka (position:absolute; opacity:0) na całej
+ *  pastylce — ikonka systemowa rysuje się wewnątrz niewidzialnego
+ *  pola, więc jej nie widać NIGDZIE (desktop/Android/iPhone, każda
+ *  przeglądarka), a tap w pastylkę nadal otwiera kalendarz; pastylka
+ *  zwęża się do szerokości tekstu (ikonka nie zabiera miejsca).
+ *
  * r52 (prośba Tomka): „w menu głównym jest data poprzedzona ikonką
  *  kalendarza — usuń ikonkę kalendarza na początku i na końcu".
  *  1) emoji 📅 PRZED polem daty usunięte z markupu topbara (razem
@@ -469,7 +483,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.11';
+var WERSJA_UI = 'v0.6.12';
 
 /* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
  * chwilowo, jest niepotrzebne typowemu użytkownikowi"): przycisk
@@ -1081,8 +1095,27 @@ function renderuj() {
            * w CSS (::-webkit-calendar-picker-indicator w index.html).
            * Pole działa bez zmian — na telefonie tap w pole i tak
            * otwiera kalendarz; na desktopie datę wpisuje się ręcznie
-           * lub banerem „Przejdź na dziś" (r42, bez zmian). */
-          '><input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '"></span>' +
+           * lub banerem „Przejdź na dziś" (r42, bez zmian).
+           * r53 (po zrzucie od Tomka: ikonka wciąż widoczna na jego
+           * urządzeniu — Firefox, w przeciwieństwie do Chromium/Safari,
+           * NIE udostępnia ::-webkit-calendar-picker-indicator, więc
+           * reguła z r52 tam nic nie robi; prośba: „ikonka musi zostać
+           * ukryta we wszystkich wersjach — stacjonarna i mobilna
+           * (Android/iPhone), nie chcę jej, bo zajmuje miejsce"):
+           * rozwiązanie NIEZALEŻNE od przeglądarki. Widoczny jest NASZ
+           * tekst (.data-tekst, format DD.MM.YYYY), a prawdziwe pole
+           * #data to niewidzialna nakładka (position:absolute;
+           * opacity:0) przykrywająca całą pastylkę — ikonka systemowa
+           * rysuje się WEWNĄTRZ niewidzialnego pola, więc jej nie widać
+           * w ŻADNEJ przeglądarce. Tap/klik w pastylkę trafia w pole
+           * → na telefonie otwiera się kalendarz jak dotąd, na
+           * desktopie ikonka wskaźnika (niewidzialna, ale klikalna)
+           * po prawej stronie pastylki otwiera kalendarz; datę można
+           * też wpisać ręcznie. Pastylka zwęża się do szerokości
+           * tekstu — ikonka nie zabiera miejsca. Zmiana daty: pole
+           * „change" → S.data → renderuj() → świeży .data-tekst. */
+          '><span class="data-tekst" aria-hidden="true">' + esc(formatujDate(S.data)) + '</span>' +
+          '<input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '" aria-label="Data zajęć (przeglądany dzień)"></span>' +
         '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">⇅<span class="lbl-tb">' +
           (S.sortowanie === 'nazwisko' ? ' Nazwisko' : ' Imię') + '</span></button>' +
         '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">🔍</button>' +
