@@ -93,6 +93,16 @@
       cursor: pointer; flex-shrink: 0; white-space: nowrap;
     }
     .btn-ikona:active { background: rgba(255,255,255,.3); }
+    /* r55 (wybór Tomka z r54: Ionicons, ionicons.com, MIT): ikonki UI
+     * jako SVG inline (app.js, var IKONY — klasa .ik). Zamiast emoji,
+     * które każdy system rysuje inaczej i przy ~15 px były słabo
+     * widoczne — SVG rysuje się identycznie wszędzie i jest ostre
+     * w każdym rozmiarze; na pastylkach topbara dajemy 22 px. Kolor
+     * dziedziczą z przycisku (stroke="currentColor"), więc pod przyszły
+     * tryb dnia/nocy wystarczy zmiana tła — ikony podążą za tekstem. */
+    .btn-ikona { display: inline-flex; align-items: center; gap: 6px; }
+    .ik { flex: 0 0 auto; }
+    .btn-ikona .ik { width: 22px; height: 22px; }
     /* r37: data KOMPAKTOWA wszędzie (punkt 3) — mniejsza czcionka i
      * węższy padding niż r27. r52: emoji 📅 przed datą USUNIĘTE.
      * r53: data widoczna jako NASZ tekst (.data-tekst), a prawdziwe
@@ -171,15 +181,24 @@
     }
     .grupy button.on { background: var(--akcent); color: var(--akcent-c); border-color: var(--akcent); font-weight: 700; }
     /* r24: przycisk ＋ (dodaj/edytuj grupy z apki) — wyróżniony, ale nie myli
-     * się z grupą: kropkowany obrys, akcent dopiero na hover/aktywności */
+     * się z grupą: kropkowany obrys. r55 FIX: od r37 szuflada mieszka NA
+     * NIEBIESKIM topbarze, a przycisk miał kolor var(--akcent) — czyli
+     * #0057B8 na tle #0057B8, PRAKTYCZNIE NIEWIDOCZNY (wyłapane przez
+     * kontrolę wizualną przy wdrażaniu Ionicons). Teraz biały jak inne
+     * pastylki topbara (ikonka SVG + obrys dziedziczą kolor). */
     .grupy button.grupa-nowa {
-      border-style: dashed; border-color: var(--akcent); color: var(--akcent);
+      border-style: dashed; border-color: rgba(255,255,255,.7); color: var(--akcent-c);
       background: transparent; font-weight: 700;
     }
     /* r45: pasek aktywnego filtra grupy (jedyny ślad wyboru grupy w widoku
      * głównym) — pojawia się TYLKO gdy wybrana grupa ≠ Wszyscy */
     .grupy.grupy-filtr { padding: 6px 12px 2px; }
     .grupy button.grupa-wylacz { color: var(--szary); }
+    /* r55: przyciski chipsów z ikonką SVG (＋ Dodaj grupę, ✕ Wszyscy) */
+    .grupy button.grupa-nowa, .grupy button.grupa-wylacz {
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .grupy button .ik { width: 18px; height: 18px; }
 
     /* ---------- lista zawodników: siatka kafli ---------- */
     /* r40: kafel to dwa słowa, więc kolumna może być wąska — 108 px.
@@ -370,6 +389,9 @@
       border: 1px solid var(--linia); border-radius: 10px;
       padding: 12px 8px; font-size: .92rem; cursor: pointer; min-height: 48px;
     }
+    /* r55: tryby w stopce z ikonką SVG (obecność / członkowie / dźwięk) */
+    .stopka .wiersz button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .stopka .wiersz button .ik { width: 20px; height: 20px; }
     .stopka button.on { background: var(--akcent); color: var(--akcent-c); border-color: var(--akcent); font-weight: 700; }
     /* r44: 🔊/🔇 — dźwięk tapnięcia: wąski przycisk obok trybów; wyłączony = przygaszony */
     .stopka button.stopka-dzwiek { flex: 0 0 56px; max-width: 56px; font-size: 1.05rem; }
@@ -389,6 +411,9 @@
     }
     @media (min-width: 640px) { .modal { border-radius: 16px; } }
     .modal h2 { margin: 0 0 14px; font-size: 1.1rem; }
+    /* r55: tytuły modali z ikonką SVG (Dodaj grupę, Import zawodników) */
+    .modal h2 { display: flex; align-items: center; gap: 8px; }
+    .modal h2 .ik { width: 22px; height: 22px; }
     .modal label { display: block; font-size: .85rem; color: var(--szary); margin: 12px 0 4px; }
     .modal input, .modal select {
       width: 100%; padding: 12px 10px; font-size: 1rem; font-family: inherit;
@@ -413,6 +438,9 @@
       background: var(--tlo); border: 1px solid var(--linia); border-radius: 8px;
       padding: 8px 10px; font-size: .8rem; cursor: pointer; min-height: 40px;
     }
+    /* r55: akcje wiersza z ikonką SVG (edytuj / deaktywuj / aktywuj) */
+    .wiersz-czlonka .akcje button { display: inline-flex; align-items: center; gap: 5px; }
+    .wiersz-czlonka .akcje button .ik { width: 16px; height: 16px; }
     .oplucie { font-size: .78rem; color: var(--szary); margin-top: 4px; }
     .lista > .oplucie { grid-column: 1 / -1; text-align: center; }
 
@@ -465,7 +493,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.12"></script>
-  <script src="app.js?v=v0.6.12"></script>
+  <script src="config.js?v=v0.6.13"></script>
+  <script src="app.js?v=v0.6.13"></script>
 </body>
 </html>

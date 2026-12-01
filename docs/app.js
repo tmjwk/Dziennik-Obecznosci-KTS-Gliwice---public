@@ -483,7 +483,30 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.12';
+var WERSJA_UI = 'v0.6.13';
+
+/* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
+ * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
+ * na każdym urządzeniu (iPhone/Android/komputer), skalują się bez
+ * rozmycia i dziedziczą kolor przycisku (stroke="currentColor"), więc
+ * pod przyszły tryb dnia/nocy wystarczy zmienić tło — ikony same
+ * przystosują się kolorem. Rozmiar steruje klasa .ik (index.html).
+ * Źródło: Ionicons v7, styl outline. */
+var IKONY = {
+  sort: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M464 208L352 96 240 208M352 113.13V416M48 304l112 112 112-112M160 398V96"/></svg>',
+  szukaj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32" d="M338.29 338.29L448 448"/></svg>',
+  czlonkowie: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M402 168c-2.93 40.67-33.1 72-66 72s-63.12-31.32-66-72c-3-42.31 26.37-72 66-72s69 30.46 66 72z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M336 304c-65.17 0-127.84 32.37-143.54 95.41-2.08 8.34 3.15 16.59 11.72 16.59h263.65c8.57 0 13.77-8.25 11.72-16.59C463.85 335.36 401.18 304 336 304z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path d="M200 185.94c-2.34 32.48-26.72 58.06-53 58.06s-50.7-25.57-53-58.06C91.61 152.15 115.34 128 147 128s55.39 24.77 53 57.94z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M206 306c-18.05-8.27-37.93-11.45-59-11.45-52 0-102.1 25.85-114.65 76.2-1.65 6.66 2.53 13.25 9.37 13.25H154" fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32"/></svg>',
+  obecnosc: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M336 64h32a48 48 0 0148 48v320a48 48 0 01-48 48H144a48 48 0 01-48-48V112a48 48 0 0148-48h32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/><rect x="176" y="32" width="160" height="64" rx="26.13" ry="26.13" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/></svg>',
+  pobierz: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M336 176h40a40 40 0 0140 40v208a40 40 0 01-40 40H136a40 40 0 01-40-40V216a40 40 0 0140-40h40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M176 272l80 80 80-80M256 48v288"/></svg>',
+  dodaj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M376 144c-3.92 52.87-44 96-88 96s-84.15-43.12-88-96c-4-55 35-96 88-96s92 42 88 96z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M288 304c-87 0-175.3 48-191.64 138.6-2 10.92 4.21 21.4 15.65 21.4H464c11.44 0 17.62-10.48 15.65-21.4C463.3 352 375 304 288 304z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M88 176v112M144 232H32"/></svg>',
+  dodajGrupe: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M256 112v288M400 256H112"/></svg>',
+  dzwiek: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M126 192H56a8 8 0 00-8 8v112a8 8 0 008 8h69.65a15.93 15.93 0 0110.14 3.54l91.47 74.89A8 8 0 00240 392V120a8 8 0 00-12.74-6.43l-91.47 74.89A15 15 0 01126 192zM320 320c9.74-19.38 16-40.84 16-64 0-23.48-6-44.42-16-64M368 368c19.48-33.92 32-64.06 32-112s-12-77.74-32-112M416 416c30-46 48-91.43 48-160s-18-113-48-160" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg>',
+  cisza: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32" d="M416 432L64 80"/><path d="M224 136.92v33.8a4 4 0 001.17 2.82l24 24a4 4 0 006.83-2.82v-74.15a24.53 24.53 0 00-12.67-21.72 23.91 23.91 0 00-25.55 1.83 8.27 8.27 0 00-.66.51l-31.94 26.15a4 4 0 00-.29 5.92l17.05 17.06a4 4 0 005.37.26zM224 375.08l-78.07-63.92a32 32 0 00-20.28-7.16H64v-96h50.72a4 4 0 002.82-6.83l-24-24a4 4 0 00-2.82-1.17H56a24 24 0 00-24 24v112a24 24 0 0024 24h69.76l91.36 74.8a8.27 8.27 0 00.66.51 23.93 23.93 0 0025.85 1.69A24.49 24.49 0 00256 391.45v-50.17a4 4 0 00-1.17-2.82l-24-24a4 4 0 00-6.83 2.82zM125.82 336zM352 256c0-24.56-5.81-47.88-17.75-71.27a16 16 0 00-28.5 14.54C315.34 218.06 320 236.62 320 256q0 4-.31 8.13a8 8 0 002.32 6.25l19.66 19.67a4 4 0 006.75-2A146.89 146.89 0 00352 256zM416 256c0-51.19-13.08-83.89-34.18-120.06a16 16 0 00-27.64 16.12C373.07 184.44 384 211.83 384 256c0 23.83-3.29 42.88-9.37 60.65a8 8 0 001.9 8.26l16.77 16.76a4 4 0 006.52-1.27C410.09 315.88 416 289.91 416 256z"/><path d="M480 256c0-74.26-20.19-121.11-50.51-168.61a16 16 0 10-27 17.22C429.82 147.38 448 189.5 448 256c0 47.45-8.9 82.12-23.59 113a4 4 0 00.77 4.55L443 391.39a4 4 0 006.4-1C470.88 348.22 480 307 480 256z"/></svg>',
+  edytuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M384 224v184a40 40 0 01-40 40H104a40 40 0 01-40-40V168a40 40 0 0140-40h167.48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M459.94 53.25a16.06 16.06 0 00-23.22-.56L424.35 65a8 8 0 000 11.31l11.34 11.32a8 8 0 0011.34 0l12.06-12c6.1-6.09 6.67-16.01.85-22.38zM399.34 90L218.82 270.2a9 9 0 00-2.31 3.93L208.16 299a3.91 3.91 0 004.86 4.86l24.85-8.35a9 9 0 003.93-2.31L422 112.66a9 9 0 000-12.66l-9.95-10a9 9 0 00-12.71 0z"/></svg>',
+  deaktywuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><circle cx="256" cy="256" r="208" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32" d="M108.92 108.92l294.16 294.16"/></svg>',
+  aktywuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M416 128L192 384l-96-96"/></svg>',
+  zamknij: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M368 368L144 144M368 144L144 368"/></svg>'
+};
 
 /* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
  * chwilowo, jest niepotrzebne typowemu użytkownikowi"): przycisk
@@ -1116,12 +1139,13 @@ function renderuj() {
            * „change" → S.data → renderuj() → świeży .data-tekst. */
           '><span class="data-tekst" aria-hidden="true">' + esc(formatujDate(S.data)) + '</span>' +
           '<input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '" aria-label="Data zajęć (przeglądany dzień)"></span>' +
-        '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">⇅<span class="lbl-tb">' +
-          (S.sortowanie === 'nazwisko' ? ' Nazwisko' : ' Imię') + '</span></button>' +
-        '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">🔍</button>' +
+        '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">' + IKONY.sort + '<span class="lbl-tb">' +
+          (S.sortowanie === 'nazwisko' ? 'Nazwisko' : 'Imię') + '</span></button>' +
+        '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">' + IKONY.szukaj + '</button>' +
         /* r46: 👥 wraca do topbara na telefonie (sama ikona — .lbl-tb chowa
-         * tekst ≤640 px), bo stopka przestała być przyklejona do dołu */
-        '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie: dodaj, import, edycja">👥<span class="lbl-tb"> Członkowie</span></button>' +
+         * tekst ≤640 px), bo stopka przestała być przyklejona do dołu;
+         * r55: 👥 → Ionicons (IKONY.czlonkowie) */
+        '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie: dodaj, import, edycja">' + IKONY.czlonkowie + '<span class="lbl-tb">Członkowie</span></button>' +
       '</div>' +
       /* r29→r37: drugi wiersz szukaj rozwijany lupą — dotąd tylko mobile,
        * teraz na każdym ekranie (pole „Szukaj…" znika z pierwszego
@@ -1141,8 +1165,8 @@ function renderuj() {
           // r24: zarządzanie grupami z apki („zmiany tylko przez apkę");
           // puste grupy w arkuszu = ten jedyny przycisk zamiast pustego paska
           (S.stan.grupy.length === 0
-            ? '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj pierwszą grupę">＋ Dodaj grupę</button>'
-            : '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj grupę">＋</button>') +
+            ? '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj pierwszą grupę">' + IKONY.dodajGrupe + 'Dodaj grupę</button>'
+            : '<button data-grupa="__nowa" class="grupa-nowa" title="Dodaj grupę">' + IKONY.dodajGrupe + '</button>') +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -1153,7 +1177,7 @@ function renderuj() {
     (S.grupa !== '*'
       ? '<div class="grupy grupy-filtr">' +
           przyciskGrupy(S.grupa, nazwaGrupy(S.grupa)) +
-          '<button data-grupa="*" class="grupa-wylacz" title="Pokaż wszystkich zawodników">✕ Wszyscy</button>' +
+          '<button data-grupa="*" class="grupa-wylacz" title="Pokaż wszystkich zawodników">' + IKONY.zamknij + 'Wszyscy</button>' +
         '</div>'
       : '') +
     banerWersji() +
@@ -1170,11 +1194,11 @@ function renderuj() {
       '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
         ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
       '<div class="wiersz">' +
-        '<button class="on" id="stopka-obecnosc">📋 Obecność</button>' +
-        '<button id="stopka-czlonkowie">👥 Członkowie</button>' +
+        '<button class="on" id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
+        '<button id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
         /* r44: dźwięk tapnięcia wł./wył. — pamięta wybór na tym urządzeniu */
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
-          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? '🔊' : '🔇') + '</button>' +
+          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
       '</div>' +
     '</div>';
 
@@ -1205,7 +1229,7 @@ function modalGrupy(g) {
   tlo.className = 'tlo-modal';
   tlo.innerHTML =
     '<div class="modal">' +
-      '<h2>' + (nowa ? '＋ Dodaj grupę' : 'Grupa ' + esc(g.kod)) + '</h2>' +
+      '<h2>' + (nowa ? IKONY.dodajGrupe + 'Dodaj grupę' : 'Grupa ' + esc(g.kod)) + '</h2>' +
       (nowa ? '<label>Kod grupy (np. GR1)</label>' +
         '<input id="f-gkod" placeholder="GR1" autocomplete="off" spellcheck="false">' : '') +
       '<label>Nazwa (opcjonalnie)</label>' +
@@ -2185,10 +2209,10 @@ function renderujCzlonkow(app) {
         /* r46: 📋 powrót do Obecności w topbarze — stopka przestała być
          * przyklejona (teraz leży na końcu strony), więc z widoku
          * członków musi dać się wrócić BEZ scrollowania całej listy */
-        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">📋<span class="lbl-tb"> Obecność</span></button>' +
+        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
         '<span class="licznik" title="Aktywni członkowie klubu">Członkowie (' + aktywni.length + ')</span>' +
-        '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">⬇<span class="lbl-tb"> Import</span></button>' +
-        '<button class="btn-ikona" id="btn-dodaj">＋<span class="lbl-tb"> Dodaj</span></button>' +
+        '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">' + IKONY.pobierz + '<span class="lbl-tb">Import</span></button>' +
+        '<button class="btn-ikona" id="btn-dodaj">' + IKONY.dodaj + '<span class="lbl-tb">Dodaj</span></button>' +
       '</div>' +
       /* r37: członkowie — szukaj rozwijane tą samą lupą co w Obecności
        * (jednolity wzorzec: drugi wiersz + .otwarty; bez „Obecności"-owej
@@ -2214,8 +2238,8 @@ function renderujCzlonkow(app) {
             (z.ur ? ' · ur. ' + formatujDate(z.ur) + ' (' + wiek(z.ur) + ' l.)' : '') +
             (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
           '<div class="akcje">' +
-            '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">✏️ Edytuj</button>' +
-            '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? '🚫 Deaktywuj' : '✔ Aktywuj') + '</button>' +
+            '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">' + IKONY.edytuj + 'Edytuj</button>' +
+            '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? IKONY.deaktywuj + 'Deaktywuj' : IKONY.aktywuj + 'Aktywuj') + '</button>' +
           '</div></div>';
       }).join('') +
       (nieaktywni.length ? '<p class="oplucie">Osoby nieaktywne nie pojawiają się na liście obecności; ich historia zostaje.</p>' : '') +
@@ -2225,11 +2249,11 @@ function renderujCzlonkow(app) {
       '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
         ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
       '<div class="wiersz">' +
-        '<button id="stopka-obecnosc">📋 Obecność</button>' +
-        '<button class="on" id="stopka-czlonkowie">👥 Członkowie</button>' +
+        '<button id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
+        '<button class="on" id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
         /* r44: dźwięk tapnięcia wł./wył. — jak w widoku Obecności */
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
-          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? '🔊' : '🔇') + '</button>' +
+          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
       '</div>' +
     '</div>';
 
@@ -2253,7 +2277,7 @@ function modalImportu() {
   tlo.className = 'tlo-modal';
   tlo.innerHTML =
     '<div class="modal">' +
-      '<h2>⬇ Import zawodników</h2>' +
+      '<h2>' + IKONY.pobierz + 'Import zawodników</h2>' +
       '<p style="font-size:.85rem;color:var(--szary);margin:0 0 6px">Wklej listę — jedna osoba na wiersz:' +
       ' <b>Nazwisko Imię</b>, opcjonalnie po przecinku grupa i data urodzenia (RRRR-MM-DD).' +
       ' Osoby już będące w arkuszu są pomijane (bez dublowania).</p>' +
@@ -2305,7 +2329,7 @@ function modalDodajEdytuj(z) {
   // r24: brak grup w arkuszu → nie da się dodać członka (grupa wymagana);
   // kierujemy na ＋ zamiast cichego domyślnego GR1 (apka = jedyny interfejs)
   if (grupyOpcje.length === 0) {
-    alert('Najpierw dodaj grupę (lupa 🔍 na górze → ＋ Dodaj grupę), potem dodawaj zawodników.');
+    alert('Najpierw dodaj grupę (lupa na górze → Dodaj grupę), potem dodawaj zawodników.');
     return;
   }
   tlo.innerHTML =
@@ -2731,8 +2755,8 @@ function podpinzCzlonkow() {
           : esc(z.imie + ' ' + z.nazwisko)) + '</b>' +
         '<small>' + esc(z.grupa) + ' · dołączył: ' + (z.dolaczyl ? formatujDate(z.dolaczyl) : '—') + (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
         '<div class="akcje">' +
-          '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">✏️ Edytuj</button>' +
-          '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? '🚫 Deaktywuj' : '✔ Aktywuj') + '</button>' +
+          '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">' + IKONY.edytuj + 'Edytuj</button>' +
+          '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? IKONY.deaktywuj + 'Deaktywuj' : IKONY.aktywuj + 'Aktywuj') + '</button>' +
         '</div></div>';
     }).join('');
     var kontener = document.querySelector('.lista');
