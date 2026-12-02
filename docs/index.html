@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- r59: pasek przeglądarki (telefony z Chrome) podąża za motywem —
+       app.js (ustawMotyw) przestawia go razem ze stroną; tu wartość
+       startowa = klubowy niebieski topbara -->
+  <meta name="theme-color" content="#0057B8">
   <title>Dziennik Obecności — KTS Gliwice</title>
   <!-- r38: favicon = piłeczka klubowa (favicon.svg strony klubu; docelowo
        publish wgra własną kopię — na wypadek awarii hostowania klubu
@@ -396,6 +400,21 @@
     /* r44: 🔊/🔇 — dźwięk tapnięcia: wąski przycisk obok trybów; wyłączony = przygaszony */
     .stopka button.stopka-dzwiek { flex: 0 0 56px; max-width: 56px; font-size: 1.05rem; }
     .stopka button.stopka-dzwiek.wylaczony { opacity: .55; }
+    /* r59: ☀/🌙 — tryb nocny/dzienny: kwadratowy przycisk, wzorzec dźwięku (r44) */
+    .stopka button.stopka-temat { flex: 0 0 56px; max-width: 56px; font-size: 1.05rem; }
+    /* r59: CZTERY przyciski stopki (dwa z ETYKETAMI słownymi + dwa kwadraty)
+     * mieszczą się w jednym wierszu dopiero od ~367 px szerokości (pomiar
+     * Chromium: na 360 px brakuje 7 px, na 375 zostaje ledwo 8 px — za
+     * mało zapasu na odmienne fonty urządzeń iOS/Android). Próg 389 px:
+     * 390 px (szerokość mockupu r57) i wyżej — JEDEN wiersz, jak
+     * w projekcie; poniżej (375/360/320) — siatka 2×2: tryby na górze,
+     * dźwięk i motyw (kwadraty) pod spodem, wyśrodkowane. */
+    @media (max-width: 389px) {
+      .stopka .wiersz { flex-wrap: wrap; }
+      .stopka .wiersz button { flex: 1 1 calc(50% - 12px); }
+      .stopka .wiersz button.stopka-dzwiek,
+      .stopka .wiersz button.stopka-temat { flex: 0 0 56px; }
+    }
     /* r56 (prośba Tomka): wersja/Wyloguj leży POD przyciskami trybów —
      * odstęp od przycisków od góry (dotąd od dołu, bo było nad nimi) */
     .wersja { text-align: center; color: var(--szary); font-size: .75rem; padding: 6px 0 0; }
@@ -486,16 +505,79 @@
     .link-tryb { background: none; border: none; color: var(--szary); font-size: .8rem; text-decoration: underline; cursor: pointer; padding: 8px; }
     /* r28: „Wyloguj" w stopce — subtelny link, nie przydźwiga paska */
     .link-wyloguj { background: none; border: none; color: var(--szary); font-size: .8rem; text-decoration: underline; cursor: pointer; padding: 0; font-weight: 400; }
+
+    /* ===== r59: TRYB NOCNY (projekt r57, wersja PIERWOTNA) =================
+     * html[data-temat="noc"] — przełącznik w stopce (app.js, initMotywu).
+     * Zasada z r57: NIE ruszamy layoutu ani komponentów — tylko ZBIÓR
+     * ZMIENNYCH + nadpisania „twardych" barw, które nie wypływają ze
+     * zmiennych. Kontrasty (audyt jak w r38, tekst ≥4.5:1, UI ≥3:1),
+     * wyliczone skryptem: tekst/tło 15.5:1, tekst/karta 12.8:1, szary 6.4:1,
+     * biel/akcent 4.8:1, kafel obecny 7.8:1, zapis 7.7:1, usuwanie 10.0:1.
+     * ======================================================================== */
+    html[data-temat="noc"] {
+      --tlo: #0F1626;         /* tło strony — grafit z nutą granatu (jak --granat z dnia) */
+      --karta: #1B2740;       /* karty/kaflowe/przyciski stopki — podniesiona płaszczyzna */
+      --tekst: #E9EEF7;       /* tekst główny (15.5:1 z tłem) */
+      --szary: #9AABC4;       /* tekst drugorzędny (wersja w stopce: 7.7:1) */
+      --akcent: #2E6FD8;      /* rozjaśniony klubowy niebieski (na ciemnym widoczny jak #0057B8 na bieli) */
+      --akcent-c: #FFFFFF;    /* biel na akcencie (4.8:1) */
+      --linia: #2B3A57;       /* linie/ramki */
+      --granat: #0B1120;      /* pill „leci" — głębszy granat */
+      --obecny-tlo: #14532D;  /* kafel obecny — ciemna zieleń, jasna ramka */
+      --obecny-ramka: #4ADE80;
+      --pomarancz: #8C3A14;   /* kafel „zapis" — ciemny pomarańcz (jedyny użytkownik zmiennej) */
+      --pomarancz-ramka: #FB923C;
+      --usun: #7F1D1D;        /* kafel „usuwanie" — ciemna czerwień */
+      --usun-ramka: #F87171;
+      --obrys-usun: #F87171;  /* obwódka „jeszcze jedno tapnięcie" — jaśnieje, by nie zginęła w ciemności */
+      --blad: #F87171;        /* czerwień funkcjonalna jaśnieje (na ciemnej karcie ~6:1) */
+      --info: #94A3B8;        /* stal info */
+    }
+    /* twarde barwy spoza zmiennych (audyt r38) — nocne odpowiedniki: */
+    html[data-temat="noc"] .ponow { background: #3A1A1E; }          /* dymek błędu: #FDEAEA → przygaszona czerwień */
+    html[data-temat="noc"] .ponow button { background: #B91C1C; }   /* biel na #F87171 by spaść <4.5 → ciemniejszy przycisk */
+    html[data-temat="noc"] .baner-dnia button { color: #0F1B2D; }   /* pomarańcz. przycisk: ciemny tekst jak w dzień */
+    html[data-temat="noc"] .modal input,
+    html[data-temat="noc"] .modal select { background: #0F1626; color: var(--tekst); border-color: var(--linia); }
+    /* r59: dwa twarde kolory na ekranach, których mockup r57 nie pokazywał
+     * (modal członka; logowanie: przycisk Google rysuje GOOGLE własny, biały
+     * — po ciemku zostaje biały (konwencja Google); „nieaktywny"
+     * #btn-google-off ma ciemny tekst wpisany na sztywno w app.js —
+     * biel przycisku wymaga ciemnego tekstu także w dzień) */
+    html[data-temat="noc"] .modal .btn-usun { background: #3A1A1E; } /* jasne #FDEAEA + jasna --blad czerwień = <2.5:1 */
+    /* BEZ ZMIAN w nocy: biała pastylka szukaj na topbarze (.szukaj /
+     * .btn-szukaj-mobilny.on — leży na NIEBIESKIM topbarze, nie na
+     * kartach), kolory .data-inna (na topbarze). Topbar podąża za
+     * --akcent: nocą #2E6FD8 — rozjaśniony klubowy, dokładnie jak
+     * renderował mockup r57 (biel na nim 4.8:1); jego „przeszycia"
+     * rgba(255,255,255,.14) zostają jak w dzień. */
   </style>
 </head>
 <body>
   <div id="app"><div class="ekran-pelny"><div class="spinner"></div><p>Ładowanie…</p></div></div>
 
+  <!-- r59: tryb nocny bez białego mignięcia — atrybut data-temat na <html>
+       USTAWIANY PRZED pierwszym malowaniem. app.js ładuje się na końcu
+       <body>, więc bez tego użytkownik z ciemnym motywem zobaczyłby
+       chwilę jasnego tła. Logika lustrzana do initMotywu() w app.js:
+       ręczny wybór z localStorage wygrywa, bez niego — NOC (domyślny
+       tryb ciemny, r60; prefers-color-scheme nie jest konsultowany).
+       app.js dokończa resztę (ikona w stopce, meta theme-color). -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('trybNocny');
+        if (t !== 'noc' && t !== 'dzien') t = 'noc';   // r60: domyślnie ciemny
+        document.documentElement.setAttribute('data-temat', t);
+      } catch (ign) { }
+    })();
+  </script>
+
   <!-- logowanie kontem Google (GIS) — token idzie do API Apps Script,
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.6.14"></script>
-  <script src="app.js?v=v0.6.14"></script>
+  <script src="config.js?v=v0.7.1"></script>
+  <script src="app.js?v=v0.7.1"></script>
 </body>
 </html>

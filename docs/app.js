@@ -12,6 +12,40 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r60 (prośba Tomka, 2.12.2026):
+ *  1) CIEMNY JAKO DOMYŚLNY: „ustaw dark mode jako domyślny". Dotąd
+ *     pierwsza wizyta pytała system (prefers-color-scheme) — teraz brak
+ *     zapisanego wyboru = NOC, system NIE jest konsultowany. Kto raz
+ *     przełączył na dzień, zostaje przy dniu (localStorage „trybNocny",
+ *     jak dotąd). Logika lustrzana w skrypcie inline <head> (index.html).
+ *
+ * r59 (prośby Tomka, 2.12.2026):
+ *  1) FORMAT DATY W ARKUSZU: „w zakładce Obecności jest kolumna Data, ale
+ *     zapisywany format to timestamp »12/2/2026 12:00:00« — do zaznaczania
+ *     obecności wystarczy zapisać datę". Wartość była prawidłowa od r44/F1
+ *     (prawdziwa data z kotwicą godz. 12:00) — psuło się WYŚWIETLANIE:
+ *     appendRow NIE DZIEDZICZY formatu kolumny ustawionego migracją r44,
+ *     więc świeże wiersze dostawały format domyślny arkusza. Naprawa po
+ *     stronie SERWERA (v0.2.12: jawny format na świeżych wierszach +
+ *     pieczęć migracji _V2 przeformatsuje raz istniejące komórki) —
+ *     protokół API i strona bez zmian.
+ *  2) TRYB NOCNY/DZIENNY (projekt r57, WERSJA PIERWOTNA sprzed audytu
+ *     kolorów r58, którego właściciel nie zaakceptował — wdrożona bez
+ *     zmian): zbiór zmiennych CSS pod html[data-temat="noc"] (index.html);
+ *     topbar podąża za --akcent, więc nocą staje się #2E6FD8 (rozjaśniony
+ *     klubowy — dokładnie tak renderował mockup r57; biel na nim 4.8:1).
+ *     Przełącznik w stopce obok dźwięku (wzorzec r44: kwadratowy,
+ *     ikona = stan bieżący — ☀ dzień / 🌙 noc, Ionicons v7 jak zestaw r55);
+ *     na wąskich ekranach (≤389 px) stopka układa się w siatkę 2×2 (4
+ *     przyciski mieszczą się w jednym wierszu dopiero od ~367 px).
+ *     Pierwsza wizyta = motyw systemu (prefers-color-scheme; od r60 —
+ *     domyślnie noc, patrz wyżej), ręczne
+ *     przełączenie zapamiętywane (localStorage „trybNocny", jak dźwięk
+ *     r44). Zmiana bez przeładowania — atrybut na <html>; pasek
+ *     przeglądarki (meta theme-color) ciemnieje razem ze stroną; skrypt
+ *     inline w <head> (index.html) ustawia motyw PRZED pierwszym
+ *     malowaniem, żeby ciemny motyw nie mignął białym tłem.
+ *
  * r53 (prośba Tomka po zrzucie ekranu: „wykryta przez Ciebie ikonka musi
  *  zostać ukryta / skasowana we wszystkich wersjach — tj. stacjonarna
  *  i mobilna (Android/iPhone), nie chcę tej ikonki, bo zajmuje miejsce"):
@@ -483,7 +517,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.6.14';
+var WERSJA_UI = 'v0.7.1';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -505,7 +539,11 @@ var IKONY = {
   edytuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M384 224v184a40 40 0 01-40 40H104a40 40 0 01-40-40V168a40 40 0 0140-40h167.48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M459.94 53.25a16.06 16.06 0 00-23.22-.56L424.35 65a8 8 0 000 11.31l11.34 11.32a8 8 0 0011.34 0l12.06-12c6.1-6.09 6.67-16.01.85-22.38zM399.34 90L218.82 270.2a9 9 0 00-2.31 3.93L208.16 299a3.91 3.91 0 004.86 4.86l24.85-8.35a9 9 0 003.93-2.31L422 112.66a9 9 0 000-12.66l-9.95-10a9 9 0 00-12.71 0z"/></svg>',
   deaktywuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><circle cx="256" cy="256" r="208" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32" d="M108.92 108.92l294.16 294.16"/></svg>',
   aktywuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M416 128L192 384l-96-96"/></svg>',
-  zamknij: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M368 368L144 144M368 144L144 368"/></svg>'
+  zamknij: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M368 368L144 144M368 144L144 368"/></svg>',
+  /* r59: tryb nocny/dzienny — ☀/🌙 z mockupu r57 (Ionicons v7 outline,
+   * sunny/moon — ten sam zestaw co wybór r55; kolor dziedziczą z przycisku) */
+  slonce: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32" d="M256 48v48M256 416v48M403.08 108.92l-33.94 33.94M142.86 369.14l-33.94 33.94M464 256h-48M96 256H48M403.08 403.08l-33.94-33.94M142.86 142.86l-33.94-33.94"/><circle cx="256" cy="256" r="80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32"/></svg>',
+  ksiezyc: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M160 136c0-30.62 4.51-61.61 16-88C99.57 81.27 48 159.32 48 248c0 119.29 96.71 216 216 216 88.68 0 166.73-51.57 200-128-26.39 11.49-57.38 16-88 16-119.29 0-216-96.71-216-216z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg>'
 };
 
 /* r47 (prośba Tomka: „ukryj to »Ustawienia strony (dla właściciela)«
@@ -887,6 +925,10 @@ var S = {
   /* r44: dźwięk tapnięcia (domyślnie wł.; wybór pamięta localStorage —
    * przełącznik 🔊/🔇 w stopce, obok trybów). Czytany przy starcie (initDzwieku). */
   dzwiek: true,
+  /* r59: motyw „dzien"/„noc" (projekt r57, wersja pierwotna) — ustawia
+   * initMotywu() (localStorage „trybNocny"; bez wyboru → noc, r60); czyta go
+   * stopka (ikona ☀/🌙) i ustawMotyw (atrybut na <html>, theme-color). */
+  temat: 'dzien',
   grupa: '*',            // '*' = wszystkie
   sortowanie: 'imie',    // 'imie' | 'nazwisko'
   szukane: '',
@@ -1199,6 +1241,9 @@ function renderuj() {
         /* r44: dźwięk tapnięcia wł./wył. — pamięta wybór na tym urządzeniu */
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
           (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
+        /* r59: tryb nocny/dzienny — ikona = stan bieżący (jak dźwięk r44) */
+        '<button id="stopka-temat" class="stopka-temat" title="Tryb nocny: ' +
+          (S.temat === 'noc' ? 'włączony' : 'wyłączony') + '" aria-label="Tryb nocny">' + (S.temat === 'noc' ? IKONY.ksiezyc : IKONY.slonce) + '</button>' +
       '</div>' +
       '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
         ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
@@ -1648,6 +1693,35 @@ function przelaczDzwiek() {
   S.dzwiek = !S.dzwiek;
   try { localStorage.setItem('dzwiekTapniecia', S.dzwiek ? 'wl' : 'wyl'); } catch (ign) { }
   if (S.dzwiek) dzwiekTapniecia('zapis'); // własne potwierdzenie nowego stanu
+  renderuj();
+}
+
+/* r59 (prośba Tomka): tryb nocny/dzienny — projekt r57 w wersji PIERWOTNEJ
+ * (sprzed audytu kolorów r58, odrzuconego przez właściciela). Jeden atrybut
+ * data-temat na <html> przełącza ZBIÓR zmiennych CSS (index.html) — bez
+ * przeładowania, layout nietknięty, topbar zostaje klubowy także nocą.
+ * Wybór pamięta localStorage (jak dźwięk r44); przy pierwszej wizycie —
+ * NOC (domyślny tryb ciemny, r60; do r59 pytaliśmy prefers-color-scheme). Pasek przeglądarki (meta
+ * theme-color) ciemnieje razem ze stroną. Skrypt inline w <head>
+ * index.html ustawia atrybut PRZED pierwszym malowaniem (bez białego
+ * mignięcia) — initMotywu tu powtarza tę samą logikę dla S.temat. */
+function ustawMotyw(t) {
+  S.temat = t;
+  document.documentElement.setAttribute('data-temat', t);
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', t === 'noc' ? '#0F1626' : '#0057B8');
+}
+function initMotywu() {
+  var t = '';
+  try { t = localStorage.getItem('trybNocny'); } catch (ign) { }
+  // r60: brak zapisanego wyboru → NOC (prośba właściciela); system
+  // (prefers-color-scheme) przestaje być konsultowany — noc jest domyślna.
+  if (t !== 'noc' && t !== 'dzien') t = 'noc';
+  ustawMotyw(t);
+}
+function przelaczMotyw() {
+  ustawMotyw(S.temat === 'noc' ? 'dzien' : 'noc');
+  try { localStorage.setItem('trybNocny', S.temat); } catch (ign) { }
   renderuj();
 }
 
@@ -2256,6 +2330,9 @@ function renderujCzlonkow(app) {
         /* r44: dźwięk tapnięcia wł./wył. — jak w widoku Obecności */
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
           (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
+        /* r59: tryb nocny/dzienny — jak w widoku Obecności */
+        '<button id="stopka-temat" class="stopka-temat" title="Tryb nocny: ' +
+          (S.temat === 'noc' ? 'włączony' : 'wyłączony') + '" aria-label="Tryb nocny">' + (S.temat === 'noc' ? IKONY.ksiezyc : IKONY.slonce) + '</button>' +
       '</div>' +
       '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
         ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
@@ -2588,6 +2665,8 @@ function podpinz() {
   });
   /* r44: 🔊/🔇 — dźwięk tapnięcia wł./wył., wybór pamięta localStorage */
   if (el('stopka-dzwiek')) el('stopka-dzwiek').addEventListener('click', przelaczDzwiek);
+  /* r59: ☀/🌙 — tryb nocny/dzienny (wybór pamięta localStorage) */
+  if (el('stopka-temat')) el('stopka-temat').addEventListener('click', przelaczMotyw);
   /* r29→r37: lupa rozwija/zwija pole szukaj (drugi wiersz topbara) —
    * dotąd tylko mobile, teraz na każdym ekranie; przy otwarciu od razu
    * focus — można pisać bez drugiego kliknięcia. NIE renderujemy od
@@ -2783,6 +2862,8 @@ function podpinzCzlonkow() {
   });
   var przDzwiek = document.getElementById('stopka-dzwiek');   // r44: 🔊/🔇 też w widoku członków
   if (przDzwiek) przDzwiek.addEventListener('click', przelaczDzwiek);
+  var przTemat = document.getElementById('stopka-temat');     // r59: ☀/🌙 też w widoku członków
+  if (przTemat) przTemat.addEventListener('click', przelaczMotyw);
   podpinzAkcjeCzlonkow();
 }
 
@@ -2902,7 +2983,7 @@ function zainicjujGoogle() {
     pojemnik.innerHTML =
       '<button id="btn-google-off" style="display:inline-flex;align-items:center;gap:10px;' +
         'background:#fff;border:1px solid var(--linia);border-radius:8px;min-height:44px;padding:0 18px;' +
-        'font-size:.95rem;color:var(--tekst);cursor:pointer;box-shadow:0 1px 2px rgba(15,27,45,.15)">' +
+        'font-size:.95rem;color:#0F1B2D;cursor:pointer;box-shadow:0 1px 2px rgba(15,27,45,.15)">' +
         '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.3 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.1 0 19.9 0 24s.9 7.9 2.6 11.3l7.8-6.6z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2 15.5-5.6l-7.6-5.9c-2.1 1.4-4.8 2.3-7.9 2.3-6.3 0-11.7-3.8-13.6-9.1l-7.8 6.6C6.5 42.6 14.6 48 24 48z"/></svg>' +
         'Zaloguj się z Google' +
       '</button>';
@@ -3091,6 +3172,7 @@ function start() {
   // ZAWSZE do najnowszej (ustalenie z właścicielem, „ważne!").
   sprawdzWersjeStrony();
   initDzwieku();   // r44: zapamiętany wybór 🔊/🔇 (localStorage) zanim padnie pierwszy render
+  initMotywu();    // r59: motyw (localStorage; brak wyboru → noc, r60) — zanim padnie pierwszy render
   // r45: audio odblokowuje się PIERWSZYM gestem na stronie (Android/iPhone
   // startują kontekst wstrzymany — bez tego pierwszy dźwięk bywa niemy).
   // pointerdown = dotyk i mysz; touchstart/touchend/click = starsze
