@@ -12,6 +12,23 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r62 (prośba Tomka, 4.12.2026, pięć punktów):
+ *  1) modal edycji z DŁUGIEGO PRZYTRZYMANIA = SZYBKA EDYCJA — pole Grupa
+ *     UKRYTE (jak przy dodawaniu r51; select zostaje w DOM z obecną
+ *     grupą, więc zapis NIE zmienia grupy i backend pracuje bez zmian);
+ *     przenosiny między grupami jak dotąd w widoku Członkowie → Edytuj;
+ *  2) NOWE LOGO KLUBOWE na ekranie logowania (plik logo.png — pełny
+ *     barwny znak z materiałów klubowych, 512×512, paleta, 36 KB);
+ *     piłeczka r38 (PILKA_SVG) zdjęta z logowania — czeka na nowe
+ *     miejsce (prośba Tomka: „piłeczkę wykorzystamy gdzie indziej");
+ *  3) ekran logowania odchudzony: „KTS Gliwice — zapis obecności…
+ *     Zaloguj się kontem Google…" → samo „Zaloguj się" (h1 i logo
+ *     zostają — mówią, co to za apka i czyj klub);
+ *  4) LICZNIK OBECNYCH w nocy: tekst #0B1120 (--granat) na pill
+ *     #2B3A57 (--linia) = ~1.5:1 — nieczytelny (zgłoszenie Tomka ze
+ *     screena i z live). Nocny nadpis: tekst --tekst #E9EEF7
+ *     (~8:1 z pill) — dźwignięty jak cały ciemny motyw r57/r60.
+ *
  * r61 (prośba Tomka, 3.12.2026):
  *  1) DŁUGIE PRZYTRZYMANIE KAFLA → EDYCJA DANYCH: „czy to możliwe, aby
  *     długie przytrzymanie kafelka powodowało otwarcie okna edycji jego
@@ -529,7 +546,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.2';
+var WERSJA_UI = 'v0.7.3';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -2412,7 +2429,14 @@ function modalImportu() {
   });
 }
 
-function modalDodajEdytuj(z) {
+/* r24: modal dodania/edycji członka. Nowa grupa → dodajGrupe; istniejąca
+ * grupa → edytujCzlonka. Od r62 DRUGI parametr: szybkaEdycja=true →
+ * modal otwarty z DŁUGIEGO PRZYTRZYMANIA kafla (r61): pole Grupa UKRYTE
+ * (r62 prośba Tomka — szybka korekta imienia/nazwiska/daty ur., bez
+ * dźwigni przenosin między grupami pod palcem); select zostaje w DOM
+ * z GRUPĄ BEZ ZMIAN, więc zapis niczego nie rusza i backend pracuje
+ * jak dotąd. Pełna edycja z grupą: widok Członkowie → Edytuj. */
+function modalDodajEdytuj(z, szybkaEdycja) {
   var tlo = document.createElement('div');
   tlo.className = 'tlo-modal';
   var kody = S.stan.grupy.map(function (g) { return g.kod; });
@@ -2437,13 +2461,15 @@ function modalDodajEdytuj(z) {
        * ukryj pole grupa"): przy DODAWANIU pole Grupa jest ukryte — nowy
        * członek trafia do PIERWSZEJ grupy z listy; grupę zmieni się
        * później w Edytuj (tam pole zostaje widoczne) albo w arkuszu.
+       * r62: UKRYTE także przy SZYBKEJ EDYCJI z długiego przytrzymania
+       * (z && !szybkaEdycja poniżej) — pełna edycja z grupą: Członkowie.
        * Pole zostaje w DOM (tylko display:none), więc zapis wysyła
        * prawidłowy kod grupy i backend v0.2.10 pracuje bez zmian;
        * „+ nowa grupa" z tego modalu jest przy dodawaniu nieosiągalna
        * (ukryty select nie zmieni wartości) — grupy dodaje się lupą 🔍
        * → ＋ Dodaj grupę (r24). */
-      '<label' + (z ? '' : ' style="display:none"') + '>Grupa</label>' +
-      '<select id="f-grupa"' + (z ? '' : ' style="display:none"') + '>' +
+      '<label' + (z && !szybkaEdycja ? '' : ' style="display:none"') + '>Grupa</label>' +
+      '<select id="f-grupa"' + (z && !szybkaEdycja ? '' : ' style="display:none"') + '>' +
         grupyOpcje.map(function (g) {
           return '<option value="' + esc(g.kod) + '">' + esc(g.nazwa ? g.nazwa + ' (' + g.kod + ')' : g.kod) + '</option>';
         }).join('') +
@@ -2806,7 +2832,7 @@ function podpinzDlugiePrzytrzymanie(b, z) {
       timer = null;
       try { if (navigator.vibrate) navigator.vibrate(20); } catch (ign) { }
       przelknijKlik();
-      modalDodajEdytuj(z);
+      modalDodajEdytuj(z, true);   // r62: SZYBKA EDYCJA — bez pola Grupa
     }, DLUGIE_MS);
   }
   function anuluj() { if (timer) { clearTimeout(timer); timer = null; } }
@@ -3032,9 +3058,10 @@ function wyloguj() {
 /* r38: PIŁECZKA KTS (10% akcent palety 60-30-10) — znak ze strony klubu
  * (favicon.svg: piłka z koroną 5 gwiazdek, „KTS 40+"). Kolor: pomarańcz
  * #FF6B35 z granatowym konturem #1A2433 (kontrast ikony ≥3:1 na każdym
- * jasnym tle zapewnia kontur — audyt r38). Używana na ekranie logowania
- * zamiast emoji 🏓 (emoji rysuje się różnie na iOS/Androidzie i nie
- * niosła barw klubowych). */
+ * jasnym tle zapewnia kontur — audyt r38). Do v0.7.2 siedziała na
+ * ekranie logowania; r62 (prośba Tomka: „piłeczkę wykorzystamy gdzie
+ * indziej") zdjęta — czeka na nowe miejsce (np. favicon/topbar), więc
+ * definicja ZOSTAJE, żeby nie wyważać jej od zera. */
 var PILKA_SVG =
   '<svg viewBox="0 0 120 120" role="img" aria-label="Piłeczka KTS Gliwice" xmlns="http://www.w3.org/2000/svg">' +
     '<defs>' +
@@ -3063,9 +3090,18 @@ function pokazLogowanie(komunikat) {
   if (!K.KLUCZ) braki.push('Client ID (logowanie Google)');
   app.innerHTML =
     '<div class="ekran-pelny logowanie">' +
-      '<div class="logo">' + PILKA_SVG + '</div>' +
+      /* r62: pełne barwne logo klubowe (materiały Tomka, plik logo.png
+       * 512×512 przy wyświetlaniu 96×96 — ostro na ekranach @3x; białe
+       * tło znaku wygląda jak plakietka dzięki border-radius w CSS,
+       * więc czyta się tak samo w dzień i w nocy). ?v= jak przy
+       * skryptach — przy zmianie pliku cache pada sam. */
+      '<div class="logo"><img src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice"></div>' +
       '<h1>Dziennik Obecności</h1>' +
-      '<p>KTS Gliwice — zapis obecności na treningach.<br>Zaloguj się kontem Google, na które właściciel klubu dał Ci dostęp.</p>' +
+      /* r62 (prośba Tomka): było „KTS Gliwice — zapis obecności na
+       * treningach. / Zaloguj się kontem Google, na które właściciel
+       * klubu dał Ci dostęp." — teraz samo „Zaloguj się" (mówi logo
+       * i h1; ekran ma być drzwi, nie ulotka). */
+      '<p>Zaloguj się</p>' +
       (komunikat ? '<p style="color:var(--blad);font-size:.9rem">' + esc(komunikat) + '</p>' : '') +
       (braki.length
         ? '<div style="background:var(--tlo);border:1px solid var(--info);border-radius:10px;padding:10px 14px;margin:6px 0 2px;max-width:420px;font-size:.85rem;color:var(--info);text-align:left">' +

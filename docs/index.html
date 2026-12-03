@@ -486,14 +486,19 @@
     .blad-tekst { color: var(--blad); }
 
     /* ---------- logowanie (Google Identity Services) ---------- */
-    /* r38: piłeczka klubowa (10% akcentu — pomarańcz) zamiast emoji 🏓:
-     * autorski znak KTS (korona 5 gwiazdek, KTS 40+), w kolorze
-     * pomarańczowym z granatowym konturem (kontrast na jasnym tle
-     * zapewnia obrys #1A2433 — audyt r38). */
+    /* r38→r62: dotąd tu siedziała piłeczka klubowa (inline SVG);
+     * r62: pełne barwne logo klubowe z materiałów Tomka — plik logo.png
+     * (512×512, paleta, 36 KB; wyświetlane 96×96 → ostre na @3x).
+     * Znak ma BIAŁE tło, więc dostaje zaokrąglenie i cień: w dzień
+     * oddziela go od tła #F5F7FA, w nocy wygląda jak plakietka. */
     .logowanie .logo {
-      width: 72px; height: 72px; margin-bottom: 4px;
+      width: 96px; height: 96px; margin-bottom: 4px;
     }
-    .logowanie .logo svg { width: 100%; height: 100%; display: block; }
+    .logowanie .logo img {
+      width: 100%; height: 100%; display: block; object-fit: cover;
+      border-radius: 18px; border: 1px solid var(--linia);
+      box-shadow: 0 2px 6px rgba(15, 27, 45, .22);
+    }
     .logowanie h1 { font-size: 1.45rem; }
     .logowanie p { margin: 0; }
     .btn-google {
@@ -549,6 +554,12 @@
      * #btn-google-off ma ciemny tekst wpisany na sztywno w app.js —
      * biel przycisku wymaga ciemnego tekstu także w dzień) */
     html[data-temat="noc"] .modal .btn-usun { background: #3A1A1E; } /* jasne #FDEAEA + jasna --blad czerwień = <2.5:1 */
+    /* r62 (zgłoszenie Tomka, screen + live): pill LICZNIKA OBECNYCH w nocy
+     * był nieczytelny — tekst brał --granat, który w nocy oznacza #0B1120
+     * (głębszy granat, przeznaczony za TŁO „leci"), na pill --linia #2B3A57
+     * = 1.7:1. Tekst dźwigamy na --tekst #E9EEF7 → 9.8:1 (dzień bez zmian:
+     * #1A2433 na #DBE3EC = 12.1:1; „leci" w nocy: biel na #0B1120 = 18.8:1). */
+    html[data-temat="noc"] .topbar .licznik { color: var(--tekst); }
     /* BEZ ZMIAN w nocy: biała pastylka szukaj na topbarze (.szukaj /
      * .btn-szukaj-mobilny.on — leży na NIEBIESKIM topbarze, nie na
      * kartach), kolory .data-inna (na topbarze). Topbar podąża za
@@ -581,7 +592,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.2"></script>
-  <script src="app.js?v=v0.7.2"></script>
+  <script src="config.js?v=v0.7.3"></script>
+  <script src="app.js?v=v0.7.3"></script>
 </body>
 </html>
