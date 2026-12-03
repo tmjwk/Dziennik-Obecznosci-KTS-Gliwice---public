@@ -12,6 +12,18 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r61 (prośba Tomka, 3.12.2026):
+ *  1) DŁUGIE PRZYTRZYMANIE KAFLA → EDYCJA DANYCH: „czy to możliwe, aby
+ *     długie przytrzymanie kafelka powodowało otwarcie okna edycji jego
+ *     danych? na wszystkich urządzeniach i systemach". Przytrzymanie
+ *     ≥500 ms (bez ruszania >10 px) otwiera modal edycji TEGO zawodnika
+ *     (dotyk: Android/iOS, mysz: desktop, rysik — pointerdown; fallback
+ *     mousedown+touchstart na Androidach bez PointerEvent). Krótki tap
+ *     = obecność jak dotąd; klik z puszczenia po długim przytrzymaniu
+ *     zjada przelknijKlik (obecność się nie odhacza); przewijanie listy
+ *     (ruch>10 px) i puszczenie przed progiem anuluje; contextmenu na
+ *     kaflach zablokowane, iOS callout w CSS; podpowiedź w title kafla.
+ *
  * r60 (prośba Tomka, 2.12.2026):
  *  1) CIEMNY JAKO DOMYŚLNY: „ustaw dark mode jako domyślny". Dotąd
  *     pierwsza wizyta pytała system (prefers-color-scheme) — teraz brak
@@ -517,7 +529,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.1';
+var WERSJA_UI = 'v0.7.2';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -1514,6 +1526,7 @@ function kafelHtml(z) {
 
   return '<button class="' + klasy + '" data-id="' + esc(z.id) + '"' +
     ' aria-label="' + esc(wiersz1 + ' ' + wiersz2 + ', ' + stan) + '"' +
+    ' title="Przytrzymaj, aby edytować dane"' +
     (tenWLocie ? ' disabled' : '') + '>' +
     '<span class="nazwa"><b>' + esc(wiersz1) + '</b><span>' + esc(wiersz2) + '</span></span>' +
     '</button>';
@@ -2731,9 +2744,107 @@ function sprobujPonownie() {
   odswiezStan();
 }
 
+/* --------------------------------------- r61: długie przytrzymanie kafla → edycja danych
+ * (prośba Tomka: „czy to możliwe, aby długie przytrzymanie kafelka
+ * powodowało otwarcie okna edycji jego danych, na wszystkich
+ * urządzeniach i systemach"). Przytrzymanie ≥ DLUGIE_MS (500 ms — tyle
+ * mniej więcej liczą systemowe long-pressy Androida/iOS) otwiera modal
+ * edycji TEGO zawodnika; krótkie dotknięcie/klik = zwykły tap
+ * (obecność) — semantyka tapu (r32/r41) BEZ zmian.
+ *  - wejście: pointerdown (mysz/dotyk/rysik — jeden kod); bez
+ *    PointerEvent (nie każdy Android go ma — r46) spadamy na
+ *    mousedown + touchstart; po dotyku stare przeglądarki dosyłają
+ *    ZGODNOŚCIOWY mousedown — ignorujemy go w DLUGIE_TOUCH ms po
+ *    touchstart (bez tego odpalałby drugi timer PO puszczeniu palca);
+ *  - anulowanie: puszczenie (up/cancel/leave) albo RUCH > DLUGIE_SLOP
+ *    px (przewijanie listy nie otwiera modala; tolerancja na drżenie
+ *    palca jak w systemowych long-pressach);
+ *  - po otwarciu modala palec/przycisk wciąż leży na ekranie — klik
+ *    z ich PUSZCZENIA przelknijKlik() zjada (kapturek na dokumencie
+ *    do końca naciśnięcia +100 ms): obecność się nie odhacza, przypadkowy
+ *    klik nie trafia w przyciski modala;
+ *  - contextmenu na kaflach blokujemy (Android/Windows robią z długiego
+ *    dotyku/prawego przycisku menu systemowe — na kaflu nie ma tam nic);
+ *    iOS callout na .kafel blokuje CSS (-webkit-touch-callout w
+ *    index.html; user-select był już od r40);
+ *  - navigator.vibrate(20) tam, gdzie jest (Android) — wyczuwalny sygnał,
+ *    że próg minął; iPhone jej nie ma i nic się nie dzieje;
+ *  - edycja bez gestu (klawiatura) dostępna jak dotąd w widoku
+ *    Członkowie — długie przytrzymanie to SKRÓT, nie zastępstwo. */
+var DLUGIE_MS = 500;     // próg przytrzymania otwierający edycję
+var DLUGIE_SLOP = 10;     // px ruchu znoszącego przytrzymanie
+var DLUGIE_TOUCH = 700;  // okno „ten mousedown to zgodnościowy, po dotyku"
+
+/* zjada KLIK z puszczenia palca/przycisku po długim przytrzymaniu —
+ * do końca bieżącego naciśnięcia (up/cancel na dokumencie) + 100 ms
+ * na sam klik. Kapturek (capture) na 'click' łapie wszystko: kafla
+ * (nie odhaczy obecności) i modal/przyciski (nic nie kliknie). */
+function przelknijKlik() {
+  var lyk = function (e) { e.stopPropagation(); e.preventDefault(); };
+  var koniec = function () {
+    ['pointerup', 'mouseup', 'touchend', 'pointercancel', 'touchcancel'].forEach(function (ev) {
+      document.removeEventListener(ev, koniec, true);
+    });
+    setTimeout(function () { document.removeEventListener('click', lyk, true); }, 100);
+  };
+  document.addEventListener('click', lyk, true);
+  ['pointerup', 'mouseup', 'touchend', 'pointercancel', 'touchcancel'].forEach(function (ev) {
+    document.addEventListener(ev, koniec, true);
+  });
+}
+
+function podpinzDlugiePrzytrzymanie(b, z) {
+  var timer = null, x0 = 0, y0 = 0, dotykO = 0;
+
+  function startuj(e) {
+    if (timer) return;                       // podwójny trigger — timer już biegnie
+    if (e.button !== undefined && e.button !== 0) return; // prawy/środkowy nie startuje
+    var t = (e.touches && e.touches[0]) || e;
+    if (t.clientX === undefined) return;     // zdarzenie bez pozycji — nie da się pilnować ruchu
+    x0 = t.clientX; y0 = t.clientY;
+    timer = setTimeout(function () {
+      timer = null;
+      try { if (navigator.vibrate) navigator.vibrate(20); } catch (ign) { }
+      przelknijKlik();
+      modalDodajEdytuj(z);
+    }, DLUGIE_MS);
+  }
+  function anuluj() { if (timer) { clearTimeout(timer); timer = null; } }
+  function ruszone(e) {
+    var t = (e.touches && e.touches[0]) || e;
+    return t.clientX !== undefined &&
+      (Math.abs(t.clientX - x0) > DLUGIE_SLOP || Math.abs(t.clientY - y0) > DLUGIE_SLOP);
+  }
+
+  b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  if (window.PointerEvent) {
+    b.addEventListener('pointerdown', startuj);
+    b.addEventListener('pointermove', function (e) { if (ruszone(e)) anuluj(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+      b.addEventListener(ev, anuluj);
+    });
+  } else {
+    b.addEventListener('touchstart', function (e) { dotykO = Date.now(); startuj(e); });
+    b.addEventListener('touchmove', function (e) { if (ruszone(e)) anuluj(); });
+    b.addEventListener('touchend', anuluj);
+    b.addEventListener('touchcancel', anuluj);
+    b.addEventListener('mousedown', function (e) {
+      if (Date.now() - dotykO < DLUGIE_TOUCH) return; // zgodnościowy po dotyku
+      startuj(e);
+    });
+    b.addEventListener('mousemove', function (e) { if (ruszone(e)) anuluj(); });
+    b.addEventListener('mouseup', anuluj);
+    b.addEventListener('mouseleave', anuluj);
+  }
+}
+
 function podpinzKafelki() {
   dopasujTekstKafli(); // r40: dopiero co narysowane kafle — teksty do szerokości
   document.querySelectorAll('.kafel').forEach(function (b) {
+    var z = null;
+    S.stan.zawodnicy.forEach(function (x) { if (x.id === b.getAttribute('data-id')) z = x; });
+    if (z) podpinzDlugiePrzytrzymanie(b, z);   // r61: przytrzymanie ≥500 ms → edycja danych
     b.addEventListener('click', function () {
       var id = this.getAttribute('data-id');
       var z = null;
