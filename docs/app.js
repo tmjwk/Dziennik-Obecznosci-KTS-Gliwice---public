@@ -12,6 +12,35 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
+ *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
+ *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
+ *     edytuj i deaktywuj — zapomniałeś?". Przyczyna jak przy
+ *     liczniku r62: przyciski .akcje mają background:var(--tlo)
+ *     bez color → w nocy kolor tekstu brał się z UA (prawie czarny)
+ *     na ciemnym tle #0F1626 ≈ 1:1 — niewidoczne. Fix (index.html):
+ *     color:var(--tekst) (nocą #E9EEF7 = 15.5:1).
+ *  2) PRZYCISK „Obecność" W TOPBARZE CZŁONKÓW: „przenieś z lewej
+ *     strony na prawą — tam gdzie są pozostałe przyciski". Był
+ *     PIERWSZY (przed licznikiem, r46), teraz jest OSTATNI —
+ *     w rzędzie z Importem i Dodaj.
+ *  3) TEORIA — okno 300 wierszy dedupu zapisu (backend v0.2.7/A4):
+ *     bez zmian, patrz WORKLOG r65 — jedno getValues(300×2) w
+ *     operacji ~17 wywołań API / ~2 s; 300 → 120 nie usuwa żadnego
+ *     wywołania (oszczędność ~ms), a dubel i tak jest nieszkodliwy
+ *     (stan dnia = zbiór ID; usuwanie czyści wszystkie duplikaty).
+ *  4) TEORIA — ZASADY ARCHIWIZACJI: mechanizm istnieje od r7
+ *     (miesiące zamknięte → zakładka „Archiwum", wyzwalacz ~3:00,
+ *     opt-in z menu), zasady spisane dopiero teraz — patrz
+ *     ARCHIWIZACJA-ZASADY.md (propozycja do zatwierdzenia).
+ *  5) LOG OBECNOŚCI (backend v0.2.13, r65/L1): zapis obecności
+ *     NIE dopisuje już OBECNOSC_DODANA (wiersz w „Obecnosci" JEST
+ *     zapisem zdarzenia); usuwanie zostaje (OBECNOSC_USUNIETA —
+ *     jedyny ślad po skasowanym wierszu). Wymaga wdrożenia
+ *     backendu v0.2.11 przez właściciela; strona działa bez
+ *     zmian protokołu. (Numer v0.2.11 pominięty w historii — patrz
+ *     nagłówek backendu; następca v0.2.12 to v0.2.13.)
+ *
  * r64 (zgłoszenie Tomka, 5.12.2026: „logo jest obcięte, a winno być
  *    ładnie wycentrowane. pamiętasz continuity?") — racja, ciągłość
  *    dziennika prowadzę uczciwie (r64, ZAPIS §65):
@@ -584,7 +613,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.5';
+var WERSJA_UI = 'v0.7.6';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -2352,11 +2381,15 @@ function renderujCzlonkow(app) {
       '<div class="rzad1">' +
         /* r46: 📋 powrót do Obecności w topbarze — stopka przestała być
          * przyklejona (teraz leży na końcu strony), więc z widoku
-         * członków musi dać się wrócić BEZ scrollowania całej listy */
-        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
+         * członków musi dać się wrócić BEZ scrollowania całej listy.
+         * r65 (prośba Tomka: „przycisk «obecność» przenieś z lewej
+         * strony na prawą — tam gdzie są pozostałe przyciski"):
+         * Z LEWEJ (przed licznikiem) NA PRAWĄ — teraz jest OSTATNIM
+         * przyciskiem topbara, w rzędzie z Importem i Dodaj. */
         '<span class="licznik" title="Aktywni członkowie klubu">Członkowie (' + aktywni.length + ')</span>' +
         '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">' + IKONY.pobierz + '<span class="lbl-tb">Import</span></button>' +
         '<button class="btn-ikona" id="btn-dodaj">' + IKONY.dodaj + '<span class="lbl-tb">Dodaj</span></button>' +
+        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
       '</div>' +
       /* r37: członkowie — szukaj rozwijane tą samą lupą co w Obecności
        * (jednolity wzorzec: drugi wiersz + .otwarty; bez „Obecności"-owej
