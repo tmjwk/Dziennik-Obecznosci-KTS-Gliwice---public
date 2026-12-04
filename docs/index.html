@@ -460,7 +460,14 @@
     .wiersz-czlonka.nieaktywny .dane { color: var(--szary); text-decoration: line-through; }
     .wiersz-czlonka .akcje { display: flex; gap: 6px; }
     .wiersz-czlonka .akcje button {
-      background: var(--tlo); border: 1px solid var(--linia); border-radius: 8px;
+      /* r65 (zgłoszenie Tomka: „nie naprawiłeś widoczności «edytuj»
+       * i «deaktywuj»"): tło = var(--tlo), a BRAK color → w nocy kolor
+       * brał się z UA (prawie czarny) na ciemnym --tlo #0F1626 = ~1:1,
+       * przyciski niewidoczne (to samo źródło błędu co licznik r62 —
+       * tam pill w topbarze). Jawny kolor ze zmiennej motywu:
+       * nocą #E9EEF7 na #0F1626 = 15.5:1, w dzień ciemny na #F5F7FA. */
+      background: var(--tlo); color: var(--tekst);
+      border: 1px solid var(--linia); border-radius: 8px;
       padding: 8px 10px; font-size: .8rem; cursor: pointer; min-height: 40px;
     }
     /* r55: akcje wiersza z ikonką SVG (edytuj / deaktywuj / aktywuj) */
@@ -600,7 +607,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.5"></script>
-  <script src="app.js?v=v0.7.5"></script>
+  <script src="config.js?v=v0.7.6"></script>
+  <script src="app.js?v=v0.7.6"></script>
 </body>
 </html>
