@@ -12,6 +12,21 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r63 (prośby Tomka, 5.12.2026, dwa punkty):
+ *  1) tytuł modala edycji: „Edytuj członka" → „Edycja danych
+ *     osobowych" (dotyczy obu wejść: długie przytrzymanie kafla
+ *     i Członkowie → Edytuj — ten sam modal, ten sam nagłówek);
+ *  2) LOGO MA PRZEZROCZYSTOŚĆ — Tomek sprawdził oryginał w GIMP-ie.
+ *     Błąd r62: element-screenshot Playwrighta domyślnie WYPŁASZCZA
+ *     render na białe tło (omit_background=False), więc analiza
+ *     „znik pokrycia = brak alfy" była artefaktem narzędzia, nie
+ *     właściwością pliku. Prawda: 29,4% pikseli = przezroczyste
+ *     narożniki (herb czerwono-granatowy z białym, bez tła).
+ *     Ponowny render (omit_background=True) → PNG-8 paleta+tRNS,
+ *     27,5 KB, wierność na ciemnym tle max diff 30/255 (niewidoczne
+ *     przy 96-104 px); biała plakietka z CSS zdjęta — herb leży
+ *     bezpośrednio na tle ekranu, w dzień i w nocy.
+ *
  * r62 (prośba Tomka, 4.12.2026, pięć punktów):
  *  1) modal edycji z DŁUGIEGO PRZYTRZYMANIA = SZYBKA EDYCJA — pole Grupa
  *     UKRYTE (jak przy dodawaniu r51; select zostaje w DOM z obecną
@@ -546,7 +561,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.3';
+var WERSJA_UI = 'v0.7.4';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -2452,7 +2467,10 @@ function modalDodajEdytuj(z, szybkaEdycja) {
   }
   tlo.innerHTML =
     '<div class="modal">' +
-      '<h2>' + (z ? 'Edytuj członka' : 'Dodaj członka') + '</h2>' +
+      /* r63 (prośba Tomka): było „Edytuj członka" — „Edycja danych
+       * osobowych" mówi wprost, co tu się robi (dodawanie ma swój
+       * nagłówek bez zmian). */
+      '<h2>' + (z ? 'Edycja danych osobowych' : 'Dodaj członka') + '</h2>' +
       '<label>Imię</label><input id="f-imie" value="' + esc(z ? z.imie : '') + '" autocomplete="off">' +
       '<label>Nazwisko</label><input id="f-nazwisko" value="' + esc(z ? z.nazwisko : '') + '" autocomplete="off">' +
       '<label>Data urodzenia (opcjonalnie)</label>' +
@@ -3090,11 +3108,13 @@ function pokazLogowanie(komunikat) {
   if (!K.KLUCZ) braki.push('Client ID (logowanie Google)');
   app.innerHTML =
     '<div class="ekran-pelny logowanie">' +
-      /* r62: pełne barwne logo klubowe (materiały Tomka, plik logo.png
-       * 512×512 przy wyświetlaniu 96×96 — ostro na ekranach @3x; białe
-       * tło znaku wygląda jak plakietka dzięki border-radius w CSS,
-       * więc czyta się tak samo w dzień i w nocy). ?v= jak przy
-       * skryptach — przy zmianie pliku cache pada sam. */
+      /* r62+r63: pełne barwne logo klubowe (materiały Tomka, plik
+       * logo.png 512×512 — od r63 Z PRZEZROCZYSTOŚCIĄ: narożniki
+       * herbu są przezroczyste, leży bezpośrednio na tle ekranu
+       * (biała plakietka zdjęta — była obejściem po błędnym
+       * odczycie z r62). Wyświetlane 104×104 (znak ~96 px) — ostro
+       * na ekranach @3x. ?v= jak przy skryptach — przy zmianie
+       * pliku cache pada sam. */
       '<div class="logo"><img src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice"></div>' +
       '<h1>Dziennik Obecności</h1>' +
       /* r62 (prośba Tomka): było „KTS Gliwice — zapis obecności na
