@@ -12,6 +12,15 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r69 (poprawka językowa Tomka, noc 5/6.12.2026: „»Zapisuje« zamień
+ *     na »Zapisuję« — zrobiłeś błąd językowy"): teksty stanu przycisków
+ *     w modalach były w 3. osobie („on zapisuje"), a apka mówi o sobie
+ *     w 1. — jak modal importu („Importuję…"), z którego r45 brało
+ *     wzorzec. Zamiana: „Zapisuje…" → „Zapisuję…" (modal członka
+ *     i modal grupy), „Usuwa…" → „Usuwam…" (usuwanie grupy). Sama
+ *     litera — zero zmian logiki; asercja X5 w E2E pilnuje nowego
+ *     tekstu.
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -232,9 +241,10 @@
  *     wstrzymującego DZIAŁAJĄCY kontekst (blokada ekranu) — ta sama
  *     ścieżka. Uwaga sprzętowa: iPhone z przełącznikiem dzwonka
  *     w pozycji cichej nie zagra — tego kod nie obejdzie.
- *  2) STAN „ZAPISUJE…" W MODALACH (wzorzec importu): dodawanie/edycja
- *     członka i grup dostaje zablokowany przycisk „Zapisuje…" (grupy:
- *     też „Usuwa…"). To JEDNOCZEŚNIE jasny sygnał, że zapis leci, ochrona
+ *  2) STAN „ZAPISUJĘ…" W MODALACH (wzorzec importu): dodawanie/edycja
+ *     członka i grup dostaje zablokowany przycisk „Zapisuję…" (grupy:
+ *     też „Usuwam…"; r69: formy 1. os. — poprawka językowa Tomka).
+ *     To JEDNOCZEŚNIE jasny sygnał, że zapis leci, ochrona
  *     przed drugim kliknięciem w trakcie wysyłki (dotąd: dwa kliknięcia
  *     = DWA zawodnicy) i — przy błędzie — formularz ZOSTAJE z danymi
  *     (dotąd znikał i wpisywane dane przepadały). Import: przy błędzie
@@ -613,7 +623,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.6';
+var WERSJA_UI = 'v0.7.7';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -1394,11 +1404,12 @@ function modalGrupy(g) {
       if (!confirm('Usunąć grupę ' + g.kod + (g.nazwa ? ' (' + g.nazwa + ')' : '') + '?\n' +
           'Zawodników w tej grupie: ' + ile + '.\n' +
           'Zawodnicy zostają w arkuszu — przydzielisz ich do innej grupy przy edycji.')) return;
-      /* r45: stan „Usuwa…" + blokada (jak „Zapisuje…" w modalu członka) */
+      /* r45: stan „Usuwam…" + blokada (jak „Zapisuję…" w modalu członka;
+       * r69: forma 1. os. — poprawka językowa Tomka) */
       var btnUsun = tlo.querySelector('#f-gusun');
       var etykietaUsun = btnUsun.textContent;
       btnUsun.disabled = true;
-      btnUsun.textContent = 'Usuwa…';
+      btnUsun.textContent = 'Usuwam…';
       wywolaj('usunGrupe', { token: TOKEN, kod: g.kod }, function (e, w) {
         if (e || !w.ok) {
           btnUsun.disabled = false;
@@ -1423,12 +1434,13 @@ function modalGrupy(g) {
     var nazwa = (tlo.querySelector('#f-gnazwa').value || '').trim();
     var dni = (tlo.querySelector('#f-gdni').value || '').trim();
     if (!kod) { alert('Podaj kod grupy (np. GR1).'); return; }
-    /* r45: stan „Zapisuje…" + blokada — dialog nie jest „martwy" w trakcie
-     * wysyłki; przy błędzie formularz zostaje z danymi */
+    /* r45: stan „Zapisuję…" (r69: forma 1. os.) + blokada — dialog
+     * nie jest „martwy" w trakcie wysyłki; przy błędzie formularz
+     * zostaje z danymi */
     var btnGZapisz = tlo.querySelector('#f-gzapisz');
     var etykietaGZapisz = btnGZapisz.textContent;
     btnGZapisz.disabled = true;
-    btnGZapisz.textContent = 'Zapisuje…';
+    btnGZapisz.textContent = 'Zapisuję…';
     var zakoncz = function (e, w) {
       if (e || !w.ok) {
         btnGZapisz.disabled = false;
@@ -2581,7 +2593,8 @@ function modalDodajEdytuj(z, szybkaEdycja) {
 
     /* r45 (zgłoszenie Tomka: „dialog nie pokazuje stanu zapisuje, jest
      * martwy — użytkownik nie wie, co się dzieje"): przycisk dostaje
-     * stan „Zapisuje…" + blokadę — to JEDNOCZEŚNIE ochrona przed drugim
+     * stan „Zapisuję…" (r69: forma 1. os., jak „Importuję…") + blokadę —
+     * to JEDNOCZEŚNIE ochrona przed drugim
      * kliknięciem w trakcie wysyłki (do v0.6.4 dubel klik = DWA zawodniki,
      * każde dodajCzlonka ma własne ID) i jasny sygnał, że zapis leci.
      * Wzorzec z modala importu („Importuję…"); przy błędzie formularz
@@ -2589,7 +2602,7 @@ function modalDodajEdytuj(z, szybkaEdycja) {
     var btnZapisz = tlo.querySelector('#f-zapisz');
     var etykietaZapisz = btnZapisz.textContent;
     btnZapisz.disabled = true;
-    btnZapisz.textContent = 'Zapisuje…';
+    btnZapisz.textContent = 'Zapisuję…';
 
     var zakoncz = function (e, w) {
       if (e || !w.ok) {
