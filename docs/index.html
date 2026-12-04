@@ -487,16 +487,20 @@
 
     /* ---------- logowanie (Google Identity Services) ---------- */
     /* r38→r62: dotąd tu siedziała piłeczka klubowa (inline SVG);
-     * r62: pełne barwne logo klubowe z materiałów Tomka — plik logo.png
-     * (512×512, paleta, 36 KB; wyświetlane 96×96 → ostre na @3x).
+     * r62: pełne barwne logo klubowe z materiałów Tomka — plik logo.png.
      * r63 (korekta Tomka: „to SVG ma przezroczystość!"): prawda —
-     * 29,4% pikseli to przezroczyste narożniki (błąd odczytu r62:
-     * element-screenshot Playwrighta wypłaszcza render na biel, stąd
-     * wniosek „białe tło" był artefaktem narzędzia). Logo.png
-     * przekształcone w PNG-8 z tRNS (27,5 KB); herb leży BEZPOŚREDNIO
-     * na tle ekranu — biała plakietka (border-radius+ramka+cień)
-     * zdjęta. Rozmiar 104×104 → sam znak czyta się ~96 px (treść
-     * wypełnia ~92% boków obrazu). */
+     * render z alfą (omit_background), PNG-8 z tRNS; biała plakietka
+     * (border-radius+ramka+cień) zdjęta — znak leży BEZPOŚREDNIO
+     * na tle ekranu, w dzień i w nocy.
+     * r64 (korekta Tomka: „logo jest obcięte, a winno być ładnie
+     * wycentrowane"): też prawda — ale przyczyna była w moim
+     * renderze, nie w pliku: SVG ma width=„150mm" (≈567 px), a
+     * renderowałem go w divie 512 px, więc obcinałem ~15/150 j.u.
+     * z prawej i dołu (krawędź tarczy!) i znak był ściągnięty w
+     * prawy-dół. Teraz: render w pikselach, pełny herb + 10%
+     * marginesu, WYCENTROWANY (marginesy px 23/23/23/23), PNG-8
+     * tRNS 26 KB (35% przezroczystych). Wyświetlane 104×104 →
+     * tarcza ~95 px. */
     .logowanie .logo {
       width: 104px; height: 104px; margin-bottom: 4px;
     }
@@ -596,7 +600,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.4"></script>
-  <script src="app.js?v=v0.7.4"></script>
+  <script src="config.js?v=v0.7.5"></script>
+  <script src="app.js?v=v0.7.5"></script>
 </body>
 </html>

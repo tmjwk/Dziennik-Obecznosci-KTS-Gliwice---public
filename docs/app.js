@@ -12,6 +12,29 @@
  * lista w arkuszu). Runda 15: „na git jest strona internetowa
  * (frontend do zapisu danych w arkuszu)".
  *
+ * r64 (zgłoszenie Tomka, 5.12.2026: „logo jest obcięte, a winno być
+ *    ładnie wycentrowane. pamiętasz continuity?") — racja, ciągłość
+ *    dziennika prowadzę uczciwie (r64, ZAPIS §65):
+ *  1) PRZYCZYNA (moja, nie pliku): SVG ma width/height=„150mm"
+ *     (≈567 px w HTML), a renderowałem go w divie 512 px — render
+ *     sam obcinał ~14,6/150 j.u. z prawej i dołu. Herb zajmuje
+ *     10,4..139,9 × 8,8..138,1 j.u., więc krawędź tarczy leciała
+ *     w przycięcie („obcięte") i znak był ściągnięty w prawy-dół
+ *     („nie wycentrowane"). Poza viewBoxem siedzi jeszcze osadzone
+ *     ZDJĘCIE starego logo klubu (x ≈ -295..-108 j.u.) — nie bierze
+ *     udziału w renderze; pierwsza próba r64 wzięła je błędnie za
+ *     część znaku (render „pełnej grafiki" = zdjęcie + herb).
+ *  2) NAPRAWA: render z width/height w PIKSELACH (bez mm), viewBox
+ *     przeliczony na herbu + 10% marginesu, WYCENTROWANY na
+ *     kwadracie: 512×512, marginesy px 23/23/23/23 (idealna
+ *     symetria), PNG-8 tRNS 26,0 KB, wierność na tle nocnym
+ *     max diff 2/255. Kompletność potwierdzona niezależnie (VLM:
+ *     pełna tarcza — żółty ring, połowy czerwona/granatowa,
+ *     „GLIWICE" u góry, „KLUB TENISA STOŁOWEGO" po łuku u dołu,
+ *     orzeł, wieża, rakiety z piłeczkami).
+ *  3) Kontynuacja ciągłości: WORKLOG r64, CHANGELOG v0.7.5,
+ *     ZAPIS §65; E2E + zrzut z asercją centrowania.
+ *
  * r63 (prośby Tomka, 5.12.2026, dwa punkty):
  *  1) tytuł modala edycji: „Edytuj członka" → „Edycja danych
  *     osobowych" (dotyczy obu wejść: długie przytrzymanie kafla
@@ -561,7 +584,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.4';
+var WERSJA_UI = 'v0.7.5';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3108,13 +3131,17 @@ function pokazLogowanie(komunikat) {
   if (!K.KLUCZ) braki.push('Client ID (logowanie Google)');
   app.innerHTML =
     '<div class="ekran-pelny logowanie">' +
-      /* r62+r63: pełne barwne logo klubowe (materiały Tomka, plik
-       * logo.png 512×512 — od r63 Z PRZEZROCZYSTOŚCIĄ: narożniki
-       * herbu są przezroczyste, leży bezpośrednio na tle ekranu
-       * (biała plakietka zdjęta — była obejściem po błędnym
-       * odczycie z r62). Wyświetlane 104×104 (znak ~96 px) — ostro
-       * na ekranach @3x. ?v= jak przy skryptach — przy zmianie
-       * pliku cache pada sam. */
+      /* r62→r64: logo klubowe z materiałów Tomka (plik logo.png).
+       * r64 (po „logo jest obcięte, a winno być ładnie
+       * wycentrowane"): przyczyną był mój render — SVG ma
+       * width=„150mm" (≈567 px w HTML), a renderowałem w divie
+       * 512 px, więc sam obcinałem ~15/150 j.u. z prawej i dołu.
+       * Teraz: render w pikselach, herb + 10% marginesu,
+       * WYCENTROWANY na kwadracie 512×512 (marginesy 23/23/23/23
+       * px), PNG-8 tRNS 26 KB (35% przezroczystych), leży
+       * bezpośrednio na tle ekranu (biel plakietki z r62 zdjęta
+       * w r63). Wyświetlane 104×104 (tarcza ~95 px). ?v= jak przy
+       * skryptach — przy zmianie pliku cache pada sam. */
       '<div class="logo"><img src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice"></div>' +
       '<h1>Dziennik Obecności</h1>' +
       /* r62 (prośba Tomka): było „KTS Gliwice — zapis obecności na
