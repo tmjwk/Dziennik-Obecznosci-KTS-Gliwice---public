@@ -38,6 +38,21 @@
  *  - wybór miesiąca: domyślnie bieżący, przeszłe z listy serwera
  *    (Archiwum + Obecnosci); wymaga backendu v0.2.15 (MIN_WERSJA_API).
  *
+ * r71 (dwie uwagi Tomka do raportu, 6.12.2026):
+ *  1) „MIAŁEM NA MYŚLI TYDZIEŃ ROKU, A NIE NUMER KOLEJNY" — pasy nad
+ *     dniami to NUMER TYGODNIA W ROKU wg ISO 8601 (pon–nd, tydzień 1 =
+ *     ten z pierwszym czwartkiem roku; grudzień 2026 = T49…T53), nie
+ *     kolejny blok 7-dniowy miesiąca (T1–T5). Pomocnicza tydzienRoku()
+ *     (UTC, żeby przesunięcie zegarowe nie przekłamało wyniku); tooltip
+ *     pasa mówi wprost „Tydzień 49/2026 (dni: 1, 3, 5)".
+ *  2) „MOŻE W RAPORCIE WARTO UWZGLĘDNIAĆ NIE CAŁY MIESIĄC, A JEDYNIE
+ *     DNI, W KTÓRYCH MAMY ZANOTOWANĄ OBECNOŚĆ?" — tak: kolumny tylko
+ *     dla dni z co najmniej jedną obecnością (dni bez treningu tylko
+ *     rozpychały tabelę na telefonie); puste tygodnie nie dostają pasa,
+ *     a miesiąc bez ani jednej obecności pokazuje komunikat zamiast
+ *     tabeli. Σ per osoba i wiersz „Obecnych" liczone jak dotąd.
+ *     Backend BEZ ZMIAN (dajRaport i tak zwraca tylko niepuste dni).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -640,7 +655,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.8';
+var WERSJA_UI = 'v0.7.9';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3092,8 +3107,10 @@ function aktualizujLicznik() {
  * widoku + przyciski w stopkach renderowane tylko dla admina — to
  * KOSMETYKA; prawdziwy zamek siedzi w akcji dajRaport po stronie serwera
  * (bez roli → BRAK_DOSTEPU + RAPORT_ODMOWA w Logu).
- * Tygodnie: bloki 7-dniowe miesiąca (T1 = 1–7, T2 = 8–14 …) — mockup
- * zatwierdzony w r70. Miesiące przeszłe czyta serwer z Archiwum
+ * Tygodnie: NUMER TYGODNIA W ROKU wg ISO 8601 (r71, uwaga Tomka:
+ * „tydzień roku, nie kolejny" — grudzień 2026 = T49…T53), kolumny = TYLKO
+ * dni z zanotowaną obecnością (r71, propozycja Tomka — dni bez treningu
+ * nie rozpychają tabeli). Miesiące przeszłe czyta serwer z Archiwum
  * (Obecnosci + Archiwum w merge — zamiatanie ~3:00 nie robi dziury
  * w pierwszym dniu miesiąca).
  */
@@ -3184,31 +3201,66 @@ function renderujRaporty(app) {
   podpinzRaporty();
 }
 
-/** Tabela raportu: pasy tygodni nad dniami, ✓ w dniu obecności, Σ per osoba
- *  + wiersz „Obecnych" per dzień (frekwencja treningu). Sortowanie jak
- *  wszędzie (S.sortowanie: imię ⇄ nazwisko — ten sam porównywacz co
- *  w Członkach). */
+/** Numer tygodnia w ROKU wg ISO 8601 (r71, uwaga Tomka: „tydzień roku,
+ *  nie numer kolejny"): tygodnie pon–nd, tydzień 1 = ten z pierwszym
+ *  czwartkiem roku. Rachuba UTC — przy lokalnych datach zmiana czasu
+ *  (mar/paź) przekłamałaby wynik o 1 godzinę, a z nią czasem numer
+ *  tygodnia. Zwraca {nr, rok}: rok TYGODNIA (31.12 może być w T1
+ *  roku następnego, 1.01 w T53 poprzedniego — tooltip mówi wprost). */
+function tydzienRoku(rok, miesiac, dzien) {
+  var d = new Date(Date.UTC(rok, miesiac - 1, dzien));
+  var czw = new Date(d.getTime());
+  czw.setUTCDate(czw.getUTCDate() + 4 - (czw.getUTCDay() || 7)); // czwartek tygodnia
+  var sty = new Date(Date.UTC(czw.getUTCFullYear(), 0, 1));
+  return { nr: Math.ceil(((czw - sty) / 86400000 + 1) / 7), rok: czw.getUTCFullYear() };
+}
+
+/** Tabela raportu: pasy tygodni (NUMER TYGODNIA ROKU, ISO) nad dniami,
+ *  ✓ w dniu obecności, Σ per osoba + wiersz „Obecnych" per dzień
+ *  (frekwencja treningu). r71 (propozycja Tomka): kolumny TYLKO dla dni
+ *  z zanotowaną obecnością — miesiąc bez ani jednej obecności dostaje
+ *  komunikat zamiast pustej tabeli. Sortowanie jak wszędzie
+ *  (S.sortowanie: imię ⇄ nazwisko — ten sam porównywacz co w Członkach). */
 function raportTabela(r) {
   var osoby = (r.osoby || []).slice().sort(function (a, b) {
     return S.sortowanie === 'nazwisko'
       ? a.nazwisko.localeCompare(b.nazwisko, 'pl') || a.imie.localeCompare(b.imie, 'pl')
       : a.imie.localeCompare(b.imie, 'pl') || a.nazwisko.localeCompare(b.nazwisko, 'pl');
   });
-  var dniM = r.dniWMiesiacu || 30;
-  var i;
-  var tygodnie = [];   // T1 = 1–7, T2 = 8–14 … (zatwierdzony mockup r70)
-  for (var d = 1; d <= dniM; d += 7) tygodnie.push({ od: d, do: Math.min(d + 6, dniM) });
+  // dni z zanotowaną obecnością (dajRaport zwraca w r.dni wyłącznie
+  // niepuste dni, ale nie ufamy i pilnujemy .length)
+  var dni = Object.keys(r.dni || {}).filter(function (d) {
+    return !!(r.dni[d] && r.dni[d].length);
+  }).map(Number).sort(function (a, b) { return a - b; });
+
+  if (!dni.length) {
+    return '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
+      '<p class="oplucie">Brak zanotowanych obecności w tym miesiącu — wybierz inny z listy.</p>';
+  }
+
+  // pasy tygodni: sąsiednie pokazane dni z tego samego tygodnia ROKU
+  // (ISO) łączą się w jeden pas; tytuł = tydzień/rok + wypisane dni
+  var czesci = String(r.miesiac || '').split('-');
+  var pasy = [];
+  dni.forEach(function (d) {
+    var t = tydzienRoku(Number(czesci[0]), Number(czesci[1]), d);
+    if (pasy.length && pasy[pasy.length - 1].nr === t.nr) {
+      pasy[pasy.length - 1].dni.push(d);
+    } else {
+      pasy.push({ nr: t.nr, rok: t.rok, dni: [d] });
+    }
+  });
 
   var wiersze = osoby.map(function (o) {
     var suma = 0;
     var komorki = '';
-    for (i = 1; i <= dniM; i++) {
-      var jest = !!(r.dni && r.dni[String(i)] && r.dni[String(i)].indexOf(o.id) !== -1);
+    dni.forEach(function (d) {
+      var jest = !!(r.dni[String(d)] && r.dni[String(d)].indexOf(o.id) !== -1);
       if (jest) suma++;
       komorki += jest
-        ? '<td class="jest" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (i < 10 ? '0' + i : i) + '">✓</td>'
+        ? '<td class="jest" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (d < 10 ? '0' + d : d) + '">✓</td>'
         : '<td></td>';
-    }
+    });
     return '<tr' + (o.aktywny ? '' : ' class="nieaktywny"') + '>' +
       '<th class="osoba"><b>' + (S.sortowanie === 'nazwisko'
         ? esc(o.nazwisko + ' ' + o.imie)
@@ -3217,18 +3269,19 @@ function raportTabela(r) {
       komorki + '<td class="suma">' + suma + '</td></tr>';
   }).join('');
 
-  var komorkiDni = '';
+  var komorkiDni = dni.map(function (d) {
+    return '<th class="dzien" scope="col">' + d + '</th>';
+  }).join('');
   var komorkiStopki = '';
   var sumaMiesiaca = 0;
-  for (i = 1; i <= dniM; i++) {
-    komorkiDni += '<th class="dzien" scope="col">' + i + '</th>';
-    var ileDnia = (r.dni && r.dni[String(i)] && r.dni[String(i)].length) || 0;
+  dni.forEach(function (d) {
+    var ileDnia = (r.dni[String(d)] && r.dni[String(d)].length) || 0;
     sumaMiesiaca += ileDnia;
     komorkiStopki += '<td class="suma">' + (ileDnia || '') + '</td>';
-  }
-  var pasyTygodni = tygodnie.map(function (t, nr) {
-    return '<th class="tydzien" scope="colgroup" colspan="' + (t.do - t.od + 1) +
-      '" title="Dni ' + t.od + '–' + t.do + '">T' + (nr + 1) + '</th>';
+  });
+  var pasyTygodni = pasy.map(function (t) {
+    return '<th class="tydzien" scope="colgroup" colspan="' + t.dni.length +
+      '" title="Tydzień ' + t.nr + '/' + t.rok + ' (dni: ' + t.dni.join(', ') + ')">T' + t.nr + '</th>';
   }).join('');
 
   return '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
@@ -3239,12 +3292,13 @@ function raportTabela(r) {
       '</tr>' +
       '<tr>' + komorkiDni + '</tr></thead>' +
       '<tbody>' + (wiersze ||
-        '<tr><td class="pusto" colspan="' + (dniM + 2) + '">Brak osób do pokazania w tym miesiącu.</td></tr>') + '</tbody>' +
+        '<tr><td class="pusto" colspan="' + (dni.length + 2) + '">Brak osób do pokazania w tym miesiącu.</td></tr>') + '</tbody>' +
       '<tfoot><tr><th class="osoba">Obecnych</th>' + komorkiStopki +
         '<td class="suma">' + sumaMiesiaca + '</td></tr></tfoot>' +
     '</table></div>' +
-    '<p class="oplucie">Tygodnie: T1 = dni 1–7, T2 = 8–14 itd. ✓ = obecność danego dnia; Σ = suma obecności osoby w miesiącu; '
-    + 'wiersz „Obecnych" = frekwencja treningu. Osoby szare = dziś nieaktywne, ale z obecnościami w tym miesiącu.</p>';
+    '<p class="oplucie">Tygodnie: Tn = tydzień roku nr n (ISO 8601: pon–nd); pokazane są tylko dni z zanotowaną obecnością. '
+    + '✓ = obecność danego dnia; Σ = suma obecności osoby w miesiącu; wiersz „Obecnych" = frekwencja treningu. '
+    + 'Osoby szare = dziś nieaktywne, ale z obecnościami w tym miesiącu.</p>';
 }
 
 /** Słuchacze widoku Raporty (wzorzec podpinzCzlonkow). */
