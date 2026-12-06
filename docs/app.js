@@ -53,6 +53,15 @@
  *     tabeli. Σ per osoba i wiersz „Obecnych" liczone jak dotąd.
  *     Backend BEZ ZMIAN (dajRaport i tak zwraca tylko niepuste dni).
  *
+ * r72 (kosmetyka raportu, 6.12.2026 — prośba Tomka: „w raporcie obecności
+ *     grupa nie jest obecnie konieczna — ukryj ją pls bo zajmuje wiersz"):
+ *     w wierszu osoby znika podpis grupy (<small> pod nazwiskiem) —
+ *     zostaje samo imię i nazwisko. Tabela robi się o połowę węższa
+ *     w pionie przy długich listach. Grupa wcale nie znika z apki:
+ *     dalej widoczna w Członkach, filtrach i kaflach obecności —
+ *     tylko raport ją pomija. Backend bez zmian (grupa dalej jeździ
+ *     w dajRaport — frontend ją po prostu nie rysuje).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -655,7 +664,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.9';
+var WERSJA_UI = 'v0.7.10';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3264,8 +3273,7 @@ function raportTabela(r) {
     return '<tr' + (o.aktywny ? '' : ' class="nieaktywny"') + '>' +
       '<th class="osoba"><b>' + (S.sortowanie === 'nazwisko'
         ? esc(o.nazwisko + ' ' + o.imie)
-        : esc(o.imie + ' ' + o.nazwisko)) + '</b>' +
-      (o.grupa ? '<small>' + esc(o.grupa) + '</small>' : '') + '</th>' +
+        : esc(o.imie + ' ' + o.nazwisko)) + '</b></th>' +
       komorki + '<td class="suma">' + suma + '</td></tr>';
   }).join('');
 
