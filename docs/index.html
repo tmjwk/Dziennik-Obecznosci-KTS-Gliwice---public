@@ -476,6 +476,47 @@
     .oplucie { font-size: .78rem; color: var(--szary); margin-top: 4px; }
     .lista > .oplucie { grid-column: 1 / -1; text-align: center; }
 
+    /* ---------- r70: moduł Raporty (rola admin; backend v0.2.15) ---------- */
+    .raport-miesiac {
+      /* wybór miesiąca w topbarze raportów — krewny pola szukaj (r37),
+       * ale na zmiennych motywu (działa nocą bez nadpiski) */
+      background: var(--karta); color: var(--tekst);
+      border: 1px solid var(--linia); border-radius: 8px;
+      padding: 8px 10px; font-size: .9rem; min-height: 40px; cursor: pointer;
+    }
+    .raporty-lista { max-width: 920px; }
+    .raport-tytul { font-size: 1.05rem; margin: 6px 0 8px; }
+    .tabela-otoczka {
+      /* 31 wąskich kolumn + nazwisko nie zmieszczą się w 375 px — tabela
+       * przewija się W POZIOMIE wewnątrz własnego pojemnika (responsywnie,
+       * bez rozpychania strony w prawo) */
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--linia); border-radius: 10px;
+      background: var(--karta);
+    }
+    .raport-tabela { border-collapse: collapse; font-size: .74rem; width: max-content; }
+    .raport-tabela th, .raport-tabela td {
+      border: 1px solid var(--linia); padding: 2px 0; text-align: center;
+    }
+    .raport-tabela .osoba {
+      /* przyklejona pierwsza kolumna — nazwisko zawsze widoczne przy
+       * przewijaniu poziomym; tło NIEPRZEZROCZYTE (inaczej dni przeświecają)
+       * + box-shadow zamiast prawej ramki (ramka collapse nie przywiera) */
+      position: sticky; left: 0; z-index: 2;
+      background: var(--karta); box-shadow: inset -1px 0 0 var(--linia);
+      min-width: 108px; max-width: 150px; padding: 3px 10px;
+      text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .raport-tabela .osoba small { color: var(--szary); display: block; font-size: .62rem; }
+    .raport-tabela th.dzien { min-width: 21px; color: var(--szary); font-weight: 500; }
+    .raport-tabela th.tydzien { font-size: .68rem; color: var(--szary); }
+    .raport-tabela td.jest { color: var(--obecny-ramka); font-weight: 700; }
+    .raport-tabela tr.nieaktywny .osoba,
+    .raport-tabela tr.nieaktywny td.jest { color: var(--szary); }
+    .raport-tabela tr.nieaktywny .osoba b { font-weight: 400; }
+    .raport-tabela .suma { font-weight: 700; min-width: 26px; color: var(--szary); }
+    .raport-tabela .pusto { padding: 10px; color: var(--szary); }
+
     /* ---------- ekrany specjalne ---------- */
     .ekran-pelny {
       min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
@@ -607,7 +648,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.7"></script>
-  <script src="app.js?v=v0.7.7"></script>
+  <script src="config.js?v=v0.7.8"></script>
+  <script src="app.js?v=v0.7.8"></script>
 </body>
 </html>

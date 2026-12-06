@@ -21,6 +21,23 @@
  *     litera — zero zmian logiki; asercja X5 w E2E pilnuje nowego
  *     tekstu.
  *
+ * r70 (moduł raportów — zamówienie Tomka z rundy 70): „chciałbym mieć
+ *     na stronie moduł raportów — obecność osób w ciągu miesiąca,
+ *     np. grudzień 2026, lista nazwisk, tabela pokazująca dni, w których
+ *     była obecność… dostępny tylko dla wybranych osób (dopisek admin
+ *     w kolumnie rola na białej liście)". Nowy widok „Raporty":
+ *  - zakładka w topbarze głównego widoku + przycisk w stopce, renderowane
+ *    TYLKO gdy dajStan dokleja rola:'admin' (kosmetyka — prawdziwy zamek
+ *    siedzi w akcji dajRaport po stronie serwera: bez roli BRAK_DOSTEPU
+ *    + RAPORT_ODMOWA w Logu);
+ *  - tabela: wiersze = osoby (aktywni + nieaktywni z obecnością w tym
+ *    miesiącu — szaro), kolumny = dni miesiąca (✓ = obecność), nad nimi
+ *    pasy tygodni T1/T2/… (bloki 7-dniowe miesiąca — T1 = 1–7; mockup
+ *    zatwierdzony w r70), na końcu kolumna Σ (suma obecności osoby)
+ *    i wiersz „Obecnych" (frekwencja dnia);
+ *  - wybór miesiąca: domyślnie bieżący, przeszłe z listy serwera
+ *    (Archiwum + Obecnosci); wymaga backendu v0.2.15 (MIN_WERSJA_API).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -623,7 +640,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.7';
+var WERSJA_UI = 'v0.7.8';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -636,6 +653,9 @@ var IKONY = {
   sort: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M464 208L352 96 240 208M352 113.13V416M48 304l112 112 112-112M160 398V96"/></svg>',
   szukaj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M221.09 64a157.09 157.09 0 10157.09 157.09A157.1 157.1 0 00221.09 64z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32" d="M338.29 338.29L448 448"/></svg>',
   czlonkowie: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M402 168c-2.93 40.67-33.1 72-66 72s-63.12-31.32-66-72c-3-42.31 26.37-72 66-72s69 30.46 66 72z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M336 304c-65.17 0-127.84 32.37-143.54 95.41-2.08 8.34 3.15 16.59 11.72 16.59h263.65c8.57 0 13.77-8.25 11.72-16.59C463.85 335.36 401.18 304 336 304z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path d="M200 185.94c-2.34 32.48-26.72 58.06-53 58.06s-50.7-25.57-53-58.06C91.61 152.15 115.34 128 147 128s55.39 24.77 53 57.94z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M206 306c-18.05-8.27-37.93-11.45-59-11.45-52 0-102.1 25.85-114.65 76.2-1.65 6.66 2.53 13.25 9.37 13.25H154" fill="none" stroke="currentColor" stroke-linecap="round" stroke-miterlimit="10" stroke-width="32"/></svg>',
+  /* r70: Raporty — wykres słupkowy (Ionicons v7 outline, ten sam zestaw
+   * i styl co r55: currentColor, stroke-width 32) */
+  raporty: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M32 32v448h448" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M192 448v-96M256 448V320M320 448V224M384 448V160" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg>',
   obecnosc: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M336 64h32a48 48 0 0148 48v320a48 48 0 01-48 48H144a48 48 0 01-48-48V112a48 48 0 0148-48h32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/><rect x="176" y="32" width="160" height="64" rx="26.13" ry="26.13" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/></svg>',
   pobierz: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M336 176h40a40 40 0 0140 40v208a40 40 0 01-40 40H136a40 40 0 01-40-40V216a40 40 0 0140-40h40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M176 272l80 80 80-80M256 48v288"/></svg>',
   dodaj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M376 144c-3.92 52.87-44 96-88 96s-84.15-43.12-88-96c-4-55 35-96 88-96s92 42 88 96z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M288 304c-87 0-175.3 48-191.64 138.6-2 10.92 4.21 21.4 15.65 21.4H464c11.44 0 17.62-10.48 15.65-21.4C463.3 352 375 304 288 304z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M88 176v112M144 232H32"/></svg>',
@@ -665,8 +685,12 @@ var USTAWIENIA_WLASNICIELA = false;
 
 /* r25: najstarsza wersja API (Apps Script), z jaką ta strona umie
  * współpracować. v0.2.4 = akcje grup (dodajGrupe/edytujGrupe/usunGrupe);
- * starszy serwer je odrzuci (NIEZNANA_AKCJA). */
-var MIN_WERSJA_API = 'v0.2.4';
+ * starszy serwer je odrzuci (NIEZNANA_AKCJA).
+ * r70: v0.2.15 = dajRaport + rola w dajStan (moduł Raporty); bez roli
+ * w dajStan strona działa, ale zakładki Raporty nie pokaże — jednak
+ * wymagamy wprost nowszej wersji, żeby właściciel wiedział, co wdrożyć
+ * (footer pokaże obie wersje). */
+var MIN_WERSJA_API = 'v0.2.15';
 
 /* r43: jak długo trener po ostatnim tapnięciu uchodzi za PRACUJĄCEGO na
  * przeglądanym dniu. Minęła północ, a on tapnął przed chwila → NIE
@@ -1039,6 +1063,13 @@ var S = {
   sortowanie: 'imie',    // 'imie' | 'nazwisko'
   szukane: '',
   trybCzlonkowie: false, // czy otwarty widok członków
+  /* r70: moduł Raporty — widok tylko dla roli admin (S.stan.rola);
+   * raport = ostatnia odpowiedź dajRaport, raportLaduje/raportBlad =
+   * stany pobierania (przełączanie miesiąca w locie) */
+  trybRaporty: false,
+  raport: null,
+  raportLaduje: false,
+  raportBlad: '',
   /* r41: kluczem intencji jest PARA (zawodnik, dzień) — „id|data". Do r40
    * mapy były po samym id, więc intencja z INNEGO dnia „prześwitywała"
    * na kafel w dniu przeglądanym (pomarańczowy bez powodu) i KOALESCOWAŁA
@@ -1234,6 +1265,7 @@ function renderuj() {
   }
 
   if (S.trybCzlonkowie) { renderujCzlonkow(app); return; }
+  if (S.trybRaporty) { renderujRaporty(app); return; }   // r70: moduł Raporty
 
   var lista = widoczni();
   var monitor = monitorPrzesylania();
@@ -1294,6 +1326,11 @@ function renderuj() {
          * tekst ≤640 px), bo stopka przestała być przyklejona do dołu;
          * r55: 👥 → Ionicons (IKONY.czlonkowie) */
         '<button class="btn-ikona" id="btn-czlonkowie" title="Członkowie: dodaj, import, edycja">' + IKONY.czlonkowie + '<span class="lbl-tb">Członkowie</span></button>' +
+        /* r70: Raporty — TYLKO dla roli admin (dajStan dokleja rola;
+         * prawdziwy zamek siedzi w dajRaport po stronie serwera) */
+        (S.stan.rola === 'admin'
+          ? '<button class="btn-ikona" id="btn-raporty" title="Raporty obecności (miesięczne)">' + IKONY.raporty + '<span class="lbl-tb">Raporty</span></button>'
+          : '') +
       '</div>' +
       /* r29→r37: drugi wiersz szukaj rozwijany lupą — dotąd tylko mobile,
        * teraz na każdym ekranie (pole „Szukaj…" znika z pierwszego
@@ -1344,6 +1381,7 @@ function renderuj() {
       '<div class="wiersz">' +
         '<button class="on" id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
         '<button id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
+        (S.stan.rola === 'admin' ? '<button id="stopka-raporty">' + IKONY.raporty + 'Raporty</button>' : '') +
         /* r44: dźwięk tapnięcia wł./wył. — pamięta wybór na tym urządzeniu */
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
           (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
@@ -2440,6 +2478,7 @@ function renderujCzlonkow(app) {
       '<div class="wiersz">' +
         '<button id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
         '<button class="on" id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
+        (S.stan.rola === 'admin' ? '<button id="stopka-raporty">' + IKONY.raporty + 'Raporty</button>' : '') +
         /* r44: dźwięk tapnięcia wł./wył. — jak w widoku Obecności */
         '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
           (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
@@ -2789,6 +2828,10 @@ function podpinz() {
   if (el('btn-czlonkowie')) el('btn-czlonkowie').addEventListener('click', function () {
     S.trybCzlonkowie = true; S.szukane = ''; renderuj();
   });
+  /* r70: Raporty — widok tylko dla roli admin; zakładka w topbarze,
+   * przycisk w stopce (oba renderowane warunkowo) */
+  if (el('btn-raporty')) el('btn-raporty').addEventListener('click', function () { otworzRaporty(); });
+  if (el('stopka-raporty')) el('stopka-raporty').addEventListener('click', function () { otworzRaporty(); });
   /* r44: 🔊/🔇 — dźwięk tapnięcia wł./wył., wybór pamięta localStorage */
   if (el('stopka-dzwiek')) el('stopka-dzwiek').addEventListener('click', przelaczDzwiek);
   /* r59: ☀/🌙 — tryb nocny/dzienny (wybór pamięta localStorage) */
@@ -3041,6 +3084,195 @@ function aktualizujLicznik() {
   if (m.wisi) el.classList.add('leci'); else el.classList.remove('leci');
 }
 
+/* ------------------------------------------------ r70: moduł Raporty ---
+ *
+ * Zamówienie Tomka (runda 70): tabela obecności CAŁEGO miesiąca (wiersze
+ * = osoby, kolumny = dni) — widoczna TYLKO dla roli admin (kolumna „Rola"
+ * w Biala_lista; dajStan dokleja rola). Zakładka w topbarze głównego
+ * widoku + przyciski w stopkach renderowane tylko dla admina — to
+ * KOSMETYKA; prawdziwy zamek siedzi w akcji dajRaport po stronie serwera
+ * (bez roli → BRAK_DOSTEPU + RAPORT_ODMOWA w Logu).
+ * Tygodnie: bloki 7-dniowe miesiąca (T1 = 1–7, T2 = 8–14 …) — mockup
+ * zatwierdzony w r70. Miesiące przeszłe czyta serwer z Archiwum
+ * (Obecnosci + Archiwum w merge — zamiatanie ~3:00 nie robi dziury
+ * w pierwszym dniu miesiąca).
+ */
+
+/** Otwiera widok raportów; pobiera dane, jeśli ich nie ma (albo inne miesiąc). */
+function otworzRaporty(miesiac) {
+  S.trybRaporty = true;
+  if (!S.raport || (miesiac && S.raport.miesiac !== miesiac && !S.raportLaduje)) {
+    wczytajRaport(miesiac);
+  }
+  renderuj();
+}
+
+/** Pobiera raport miesiąca (brak = bieżący po stronie serwera) i przerysowuje. */
+function wczytajRaport(miesiac) {
+  S.raportLaduje = true;
+  S.raportBlad = '';
+  renderuj();
+  wywolaj('dajRaport', { token: TOKEN, miesiac: miesiac || '' }, function (e, w) {
+    S.raportLaduje = false;
+    if (e) { S.raportBlad = 'Błąd połączenia (' + e.message + ') — spróbuj ponownie.'; renderuj(); return; }
+    if (!w || w.ok !== true) {
+      // bez roli admin po stronie serwera — chowamy zakładkę (rola znikła
+      // np. po edycji arkusza) i mówimy wprost, czego brakuje
+      if (w && w.blad === 'BRAK_DOSTEPU') S.stan.rola = '';
+      S.raportBlad = (w && w.blad === 'BRAK_DOSTEPU')
+        ? 'Brak dostępu do raportów — wymagana rola administratora (dopisek „admin" w Biala_lista w arkuszu).'
+        : String((w && (w.opis || w.blad)) || 'nieznany błąd');
+      renderuj();
+      return;
+    }
+    S.raport = w;
+    renderuj();
+  });
+}
+
+/** „RRRR-MM" → „grudzień 2026" (etykieta selektora i tytuł tabeli). */
+function nazwaMiesiaca(m) {
+  var nazwy = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
+    'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+  var czesci = String(m || '').split('-');
+  var nr = Number(czesci[1]);
+  return (nazwy[nr - 1] || String(m)) + (czesci[0] ? ' ' + czesci[0] : '');
+}
+
+/** Widok Raporty: topbar (tytuł + wybór miesiąca + powrót), tabela, stopka. */
+function renderujRaporty(app) {
+  var r = S.raport;
+  app.innerHTML =
+    '<div class="topbar">' +
+      '<div class="rzad1">' +
+        '<span class="licznik" title="Raport obecności — miesięczny (tylko dla administratorów)">Raporty</span>' +
+        '<select id="raport-miesiac" class="raport-miesiac" aria-label="Miesiąc raportu"' +
+          (S.raportLaduje ? ' disabled' : '') + '>' +
+          (r && r.miesiace && r.miesiace.length
+            ? r.miesiace.map(function (m) {
+                return '<option value="' + esc(m) + '"' + (m === r.miesiac ? ' selected' : '') + '>' + esc(nazwaMiesiaca(m)) + '</option>';
+              }).join('')
+            : '<option value="">…</option>') +
+        '</select>' +
+        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="lista raporty-lista" style="display:block">' +
+      banerWersji() +
+      banerPauzy() +
+      banerAktualizacji() +
+      (S.raportBlad
+        ? '<p class="oplucie" style="color:var(--blad)">Raport niedostępny: ' + esc(S.raportBlad) + '</p>'
+        : '') +
+      (S.raportLaduje
+        ? '<div class="ekran-pelny"><div class="spinner"></div><p>Ładuję raport…</p></div>'
+        : (r && !S.raportBlad ? raportTabela(r) : '')) +
+    '</div>' +
+    '<div class="stopka">' +
+      '<div class="wiersz">' +
+        '<button id="stopka-obecnosc">' + IKONY.obecnosc + 'Obecność</button>' +
+        '<button id="stopka-czlonkowie">' + IKONY.czlonkowie + 'Członkowie</button>' +
+        '<button class="on" id="stopka-raporty">' + IKONY.raporty + 'Raporty</button>' +
+        '<button id="stopka-dzwiek" class="stopka-dzwiek' + (S.dzwiek ? '' : ' wylaczony') + '" title="Dźwięk tapnięcia: ' +
+          (S.dzwiek ? 'włączony' : 'wyłączony') + '" aria-label="Dźwięk tapnięcia">' + (S.dzwiek ? IKONY.dzwiek : IKONY.cisza) + '</button>' +
+        '<button id="stopka-temat" class="stopka-temat" title="Tryb nocny: ' +
+          (S.temat === 'noc' ? 'włączony' : 'wyłączony') + '" aria-label="Tryb nocny">' + (S.temat === 'noc' ? IKONY.ksiezyc : IKONY.slonce) + '</button>' +
+      '</div>' +
+      '<p class="wersja">' + esc(S.stan.email) + ' · strona ' + WERSJA_UI + ' · serwer ' + esc(S.stan.wersja || '?') +
+        ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
+    '</div>';
+  podpinzRaporty();
+}
+
+/** Tabela raportu: pasy tygodni nad dniami, ✓ w dniu obecności, Σ per osoba
+ *  + wiersz „Obecnych" per dzień (frekwencja treningu). Sortowanie jak
+ *  wszędzie (S.sortowanie: imię ⇄ nazwisko — ten sam porównywacz co
+ *  w Członkach). */
+function raportTabela(r) {
+  var osoby = (r.osoby || []).slice().sort(function (a, b) {
+    return S.sortowanie === 'nazwisko'
+      ? a.nazwisko.localeCompare(b.nazwisko, 'pl') || a.imie.localeCompare(b.imie, 'pl')
+      : a.imie.localeCompare(b.imie, 'pl') || a.nazwisko.localeCompare(b.nazwisko, 'pl');
+  });
+  var dniM = r.dniWMiesiacu || 30;
+  var i;
+  var tygodnie = [];   // T1 = 1–7, T2 = 8–14 … (zatwierdzony mockup r70)
+  for (var d = 1; d <= dniM; d += 7) tygodnie.push({ od: d, do: Math.min(d + 6, dniM) });
+
+  var wiersze = osoby.map(function (o) {
+    var suma = 0;
+    var komorki = '';
+    for (i = 1; i <= dniM; i++) {
+      var jest = !!(r.dni && r.dni[String(i)] && r.dni[String(i)].indexOf(o.id) !== -1);
+      if (jest) suma++;
+      komorki += jest
+        ? '<td class="jest" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (i < 10 ? '0' + i : i) + '">✓</td>'
+        : '<td></td>';
+    }
+    return '<tr' + (o.aktywny ? '' : ' class="nieaktywny"') + '>' +
+      '<th class="osoba"><b>' + (S.sortowanie === 'nazwisko'
+        ? esc(o.nazwisko + ' ' + o.imie)
+        : esc(o.imie + ' ' + o.nazwisko)) + '</b>' +
+      (o.grupa ? '<small>' + esc(o.grupa) + '</small>' : '') + '</th>' +
+      komorki + '<td class="suma">' + suma + '</td></tr>';
+  }).join('');
+
+  var komorkiDni = '';
+  var komorkiStopki = '';
+  var sumaMiesiaca = 0;
+  for (i = 1; i <= dniM; i++) {
+    komorkiDni += '<th class="dzien" scope="col">' + i + '</th>';
+    var ileDnia = (r.dni && r.dni[String(i)] && r.dni[String(i)].length) || 0;
+    sumaMiesiaca += ileDnia;
+    komorkiStopki += '<td class="suma">' + (ileDnia || '') + '</td>';
+  }
+  var pasyTygodni = tygodnie.map(function (t, nr) {
+    return '<th class="tydzien" scope="colgroup" colspan="' + (t.do - t.od + 1) +
+      '" title="Dni ' + t.od + '–' + t.do + '">T' + (nr + 1) + '</th>';
+  }).join('');
+
+  return '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
+    '<div class="tabela-otoczka"><table class="raport-tabela" aria-label="Obecności w ' + esc(nazwaMiesiaca(r.miesiac)) + '">' +
+      '<thead><tr>' +
+        '<th class="osoba" rowspan="2" scope="col">Osoba</th>' + pasyTygodni +
+        '<th class="suma" rowspan="2" scope="col" title="Suma obecności w miesiącu">Σ</th>' +
+      '</tr>' +
+      '<tr>' + komorkiDni + '</tr></thead>' +
+      '<tbody>' + (wiersze ||
+        '<tr><td class="pusto" colspan="' + (dniM + 2) + '">Brak osób do pokazania w tym miesiącu.</td></tr>') + '</tbody>' +
+      '<tfoot><tr><th class="osoba">Obecnych</th>' + komorkiStopki +
+        '<td class="suma">' + sumaMiesiaca + '</td></tr></tfoot>' +
+    '</table></div>' +
+    '<p class="oplucie">Tygodnie: T1 = dni 1–7, T2 = 8–14 itd. ✓ = obecność danego dnia; Σ = suma obecności osoby w miesiącu; '
+    + 'wiersz „Obecnych" = frekwencja treningu. Osoby szare = dziś nieaktywne, ale z obecnościami w tym miesiącu.</p>';
+}
+
+/** Słuchacze widoku Raporty (wzorzec podpinzCzlonkow). */
+function podpinzRaporty() {
+  var wyb = document.getElementById('raport-miesiac');
+  if (wyb) wyb.addEventListener('change', function () { wczytajRaport(this.value); });
+  var ob = document.getElementById('btn-obecnosc');
+  if (ob) ob.addEventListener('click', function () {
+    S.trybRaporty = false; S.szukane = ''; renderuj();
+  });
+  document.getElementById('stopka-obecnosc').addEventListener('click', function () {
+    S.trybRaporty = false; S.trybCzlonkowie = false; S.szukane = ''; renderuj();
+  });
+  document.getElementById('stopka-czlonkowie').addEventListener('click', function () {
+    S.trybRaporty = false; S.trybCzlonkowie = true; S.szukane = ''; renderuj();
+  });
+  // „Raporty" w stopce = odświeżenie bieżącego miesiąca
+  document.getElementById('stopka-raporty').addEventListener('click', function () {
+    wczytajRaport(S.raport ? S.raport.miesiac : '');
+  });
+  var przDzwiek = document.getElementById('stopka-dzwiek');
+  if (przDzwiek) przDzwiek.addEventListener('click', przelaczDzwiek);
+  var przTemat = document.getElementById('stopka-temat');
+  if (przTemat) przTemat.addEventListener('click', przelaczMotyw);
+  var przWyloguj = document.getElementById('stopka-wyloguj');
+  if (przWyloguj) przWyloguj.addEventListener('click', function () { wyloguj(); });
+}
+
 function podpinzCzlonkow() {
   var sz = document.getElementById('szukaj-czlonkowie');
   if (sz) sz.addEventListener('input', function () {
@@ -3083,6 +3315,10 @@ function podpinzCzlonkow() {
   if (przWyloguj) przWyloguj.addEventListener('click', function () { wyloguj(); });
   document.getElementById('stopka-obecnosc').addEventListener('click', function () {
     S.trybCzlonkowie = false; S.szukane = ''; renderuj();
+  });
+  var przRaporty = document.getElementById('stopka-raporty');   // r70: Raporty w stopce członków
+  if (przRaporty) przRaporty.addEventListener('click', function () {
+    S.trybCzlonkowie = false; otworzRaporty();
   });
   var przDzwiek = document.getElementById('stopka-dzwiek');   // r44: 🔊/🔇 też w widoku członków
   if (przDzwiek) przDzwiek.addEventListener('click', przelaczDzwiek);
