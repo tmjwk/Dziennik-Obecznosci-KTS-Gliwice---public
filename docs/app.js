@@ -62,6 +62,20 @@
  *     tylko raport ją pomija. Backend bez zmian (grupa dalej jeździ
  *     w dajRaport — frontend ją po prostu nie rysuje).
  *
+ * r73 (stale sumy w raporcie — zgłoszenie Tomka 7.12.2026: „wróciłem
+ *     do strony raporty i zauważyłem, że sumowania nie zostały
+ *     uaktualnione. Uaktualniły się dopiero po pełnym przeładowaniu
+ *     strony… raport pokazuje niewłaściwe — fałszywe dane"):
+ *     otworzRaporty() buforowała — pobierała z serwera tylko gdy
+ *     raportu nie było w pamięci (albo wybrano inny miesiąc), więc
+ *     powrót do Raportów po KASOWANIU/DODANIU obecności w widoku
+ *     Obecność rysował stare sumy. Teraz KAŻDE wejście w widok
+ *     pobiera świeży raport (spinner jak przy zmianie miesiąca);
+ *     guard raportLaduje nie dubluje żądania, a bez argumentu
+ *     odświeżany jest WYBRANY miesiąc, nie bieżący. Backend bez
+ *     zmian (dajRaport liczy po stronie serwera — frontend po
+ *     prostu nie trzyma już danych na starą datę).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -664,7 +678,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.10';
+var WERSJA_UI = 'v0.7.11';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3124,11 +3138,20 @@ function aktualizujLicznik() {
  * w pierwszym dniu miesiąca).
  */
 
-/** Otwiera widok raportów; pobiera dane, jeśli ich nie ma (albo inne miesiąc). */
+/** Otwiera widok raportów; r73: ZAWSZE pobiera świeży raport z serwera.
+ *  Buforowanie („pobieraj tylko gdy nie ma / inny miesiąc") pokazywało
+ *  STARE dane: powrót do Raportów z Obecności — po kasowaniu czy dodaniu
+ *  obecności po drodze — rysował zapamiętane sumy aż do pełnego
+ *  przeładowania strony (zgłoszenie Tomka 7.12.2026). Raport to jeden
+ *  mały arkusz miesięczny, więc pobór przy KAŻDYM wejściu w widok nic
+ *  nie kosztuje, a spinner „Ładuję raport…" (jak przy zmianie miesiąca)
+ *  mówi wprost, że dane lecą z serwera. Guard raportLaduje = podwójny
+ *  klik nie dubluje żądania; bez argumentu odświeżamy WYBRANY miesiąc
+ *  (S.raport.miesiac), nie bieżący. */
 function otworzRaporty(miesiac) {
   S.trybRaporty = true;
-  if (!S.raport || (miesiac && S.raport.miesiac !== miesiac && !S.raportLaduje)) {
-    wczytajRaport(miesiac);
+  if (!S.raportLaduje) {
+    wczytajRaport(miesiac || (S.raport && S.raport.miesiac) || '');
   }
   renderuj();
 }
