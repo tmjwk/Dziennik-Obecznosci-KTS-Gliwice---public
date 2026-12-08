@@ -140,6 +140,26 @@
  *     budżetu) — wydruk wciąż gwarantowanie na JEDNEJ stronie.
  *     Backend bez zmian (v0.2.15).
  *
+ * r77 (papier A4 — zgłoszenie Tomka 8.12.2026: „w przeglądarce
+ *     chrome na androidzie podczas wydruku ciągle widzę ‹letter›
+ *     jako domyślny format — przypominam, że musi być A4, bo
+ *     jestem w Europie a nie w USA"):
+ *     1) @page A4 przeniesiona na POZIOM BAZOWY arkusza
+ *        (index.html) — zagnieżdżenie w @media print jest
+ *        poprawne wg specyfikacji, ale androidowa ścieżka druku
+ *        (print framework, atrybuty zadania „Zapisz jako PDF")
+ *        czyta reguły strony z bazy: tam A4 trafia do atrybutów
+ *        zadania i podpowiada się w oknie drukowania;
+ *     2) toast-przypomnienie „papier A4" przy przycisku Drukuj
+ *        (toastFormatA4; czysto ekranowy — w @media print
+ *        .toast-info = display:none, nigdy nie trafi na papier),
+ *        bo domyślny nośnik FIZYCZNEJ drukarki to ustawienie
+ *        drukarki/sterownika, którego strona nie przestawi;
+ *     3) awaryjnie: budżet wydruku 950 px < ~980 px treści Letter
+ *        (279,4 mm − 2×10 mm) — nawet gdyby systemowy „letter"
+ *        się przemknął, wydruk NIE rozjedzie się na dwie strony.
+ *     Backend bez zmian (v0.2.15).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -742,7 +762,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.14';
+var WERSJA_UI = 'v0.7.15';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -998,6 +1018,7 @@ function idzNaDzis() {
  * od wczoraj). Do r42 siatka po prostu bielała — trener nie wiedział, że
  * patrzy już na inny dzień. Snackbar nad stopką (jak .ponow), znika sam. */
 var TIMER_TOASTU = null;
+var TIMER_TOASTU_A4 = null;   // r77: toast-przypomnienie „papier A4" przy wydruku
 function toastPolnoc(dzis) {
   var el = document.getElementById('toast-polnoc');
   if (!el) {
@@ -3507,6 +3528,36 @@ function raportTabela(r) {
     '</table></div>';
 }
 
+/** r77 (zgłoszenie Tomka: w Chrome na Androidzie okno drukowania
+ *  podpowiada format „letter" — „przypominam, że musi być A4, bo
+ *  jestem w Europie"): przypomnienie NA EKRANIE przy wydruku.
+ *  Ze strony NIE da się ustawić domyślnego papieru okna drukowania:
+ *  dla FIZYCZNEJ drukarki to ustawienie samej drukarki/sterownika
+ *  (to ona raportuje swój domyślny nośnik), a dla „Zapisz jako PDF"
+ *  Chrome bierze wymiar kartki z @page — r77 przenosi @page A4 na
+ *  poziom bazowy arkusza (index.html), żeby czytała ją też androidowa
+ *  ścieżka druku. Co zostaje po naszej stronie: ten toast (czysto
+ *  ekranowy — w @media print .toast-info = display:none, więc
+ *  na papierze go nigdy nie będzie) i gwarancja JEDNEJ strony także
+ *  na papierze Letter: budżet sondy 950 px < ~980 px treści Letter
+ *  (279,4 mm − 2×10 mm marginesów), gdyby systemowy domyślny
+ *  jednak się przemknął, wydruk nie rozjedzie się na dwie strony. */
+function toastFormatA4() {
+  var el = document.getElementById('toast-a4');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast-a4';
+    el.className = 'toast-info';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.style.bottom = '20px';
+  el.textContent = 'Papier wydruku: A4. Jeśli okno drukowania podpowiada „Letter”, przełącz na A4 — wybór zapamięta się dla tej drukarki.';
+  el.classList.add('pokaz');
+  if (TIMER_TOASTU_A4) clearTimeout(TIMER_TOASTU_A4);
+  TIMER_TOASTU_A4 = setTimeout(function () { el.classList.remove('pokaz'); }, 7000);
+}
+
 /** Słuchacze widoku Raporty (wzorzec podpinzCzlonkow). */
 function podpinzRaporty() {
   var wyb = document.getElementById('raport-miesiac');
@@ -3514,6 +3565,7 @@ function podpinzRaporty() {
   var drukuj = document.getElementById('btn-raport-drukuj');   // r74
   if (drukuj) drukuj.addEventListener('click', function () {
     dopasujWydruk();    // r75: zmieść wydruk na jednej stronie TUŻ przed oknem
+    toastFormatA4();    // r77: „papier A4" — Android/system bywa uparty
     window.print();
   });
   var ob = document.getElementById('btn-obecnosc');

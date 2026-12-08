@@ -649,8 +649,21 @@
      * TYLKO w widoku Raporty (klasę body ustawia renderujRaporty
      * w app.js i tylko ona) — Ctrl+P w widoku Obecności drukuje stronę
      * bez ingerencji, tak jak dotąd. */
+    /* r77 (zgłoszenie Tomka: w Chrome na Androidzie okno drukowania
+     * podpowiada format „letter" — „musi być A4, bo jestem w Europie"):
+     * @page A4 przeniesiona na POZIOM BAZOWY arkusza. Zagnieżdżenie
+     * w @media print jest poprawne wg specyfikacji CSS, ale androidowa
+     * ścieżka druku (print framework + atrybuty zadania, także
+     * „Zapisz jako PDF") czyta reguły strony z bazy arkusza — na
+     * górnym poziomie A4 trafia do atrybutów zadania druku i podpowiada
+     * się w oknie. Uwaga: domyślny nośnik FIZYCZNEJ drukarki to
+     * ustawienie samej drukarki/sterownika — strona może najwyżej
+     * podpowiedzieć; app.js (r77) pokazuje toast-przypomnienie. */
+    @page { size: A4 portrait; margin: 10mm; }
+
     @media print {
-      @page { size: A4 portrait; margin: 10mm; }
+      /* @page A4 — reguła na POZIOMIE BAZOWYM arkusza (r77), patrz
+       * wyżej; tu style pudełek paged media */
 
       /* ekranowe elementy raportu — na papierze ich nie ma */
       body.widok-raportow .topbar,
@@ -763,7 +776,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.14"></script>
-  <script src="app.js?v=v0.7.14"></script>
+  <script src="config.js?v=v0.7.15"></script>
+  <script src="app.js?v=v0.7.15"></script>
 </body>
 </html>
