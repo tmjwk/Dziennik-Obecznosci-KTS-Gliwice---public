@@ -515,6 +515,10 @@
     .raport-tabela tr.nieaktywny .osoba b { font-weight: 400; }
     .raport-tabela .suma { font-weight: 700; min-width: 26px; color: var(--szary); }
     .raport-tabela .pusto { padding: 10px; color: var(--szary); }
+    /* r74: stopka WYDRUKU raportu (adres strony + „Wydrukowano: …") —
+     * na ekranie NIEWIDOCZNA; ożywa dopiero w @media print jako ostatni
+     * element wydruku (treść wstawia app.js, godzinę znacznikWydruku) */
+    .stopka-wydruku { display: none; }
 
     /* ---------- ekrany specjalne ---------- */
     .ekran-pelny {
@@ -621,6 +625,90 @@
      * --akcent: nocą #2E6FD8 — rozjaśniony klubowy, dokładnie jak
      * renderował mockup r57 (biel na nim 4.8:1); jego „przeszycia"
      * rgba(255,255,255,.14) zostają jak w dzień. */
+
+    /* ===== r74: WYDRUK RAPORTU OBECNOŚCI ==================================
+     * Specyfikacja Tomka (runda 74, potwierdzona punkt po punkcie):
+     * na papierze zostaje TYLKO treść raportu — od tytułu „Obecność — …"
+     * do stopki z adresem strony; wszystko POWYŻEJ tytułu (topbar raportów:
+     * pill „Raporty", wybór miesiąca, przycisk powrotu, „Drukuj / PDF")
+     * i PONIŻEJ adresu (przyciski trybów, wiersz wersji z mailem
+     * i Wyloguj) znika, razem z banerami. Na końcu dołożona stopka
+     * wydruku: adres strony + „Wydrukowano: dd.mm.rrrr, gg:mm"
+     * (data i godzina — uściślenie Tomka; wypełnia znacznikWydruku
+     * w app.js przy kliknięciu przycisku i przy Ctrl+P).
+     * A4 PIONOWO, margines 10 mm, CZARNO-BIAŁO na białym tle — jawne
+     * kolory, NIE zmienne motywu: jasny tekst trybu nocnego zniknąłby
+     * na białym papierze. Tabela: bez poziomego przewijania (overflow:
+     * visible — bez tego druk obcinałby kolumny do szerokości ekranu),
+     * kolumna nazwiska zwykła, nie przyklejona (sticky nie ma sensu
+     * na papierze), z PEŁNYMI nazwiskami (bez skracania wielokropkiem),
+     * wiersz nigdy nie jest dzielony między stronami, a nagłówek z pasami
+     * tygodni powtarza się na każdej stronie (jak żądane w r74 —
+     * paginacja zamiast zmieśc-zawsze-jedną-stronę). Reguły obowiązują
+     * TYLKO w widoku Raporty (klasę body ustawia renderujRaporty
+     * w app.js i tylko ona) — Ctrl+P w widoku Obecności drukuje stronę
+     * bez ingerencji, tak jak dotąd. */
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+
+      /* ekranowe elementy raportu — na papierze ich nie ma */
+      body.widok-raportow .topbar,
+      body.widok-raportow .stopka,
+      body.widok-raportow .baner-wersji,
+      body.widok-raportow .baner-aktualizacji { display: none !important; }
+      /* dymki i toasty: czysto ekranowe w KAŻDYM widoku — nigdy na papierze */
+      .ponow, .toast-info { display: none !important; }
+
+      /* czarno-biało: białe tło + ciemny tekst, także w trybie nocnym */
+      body.widok-raportow { background: #fff !important; }
+      body.widok-raportow .raport-tytul { color: #000 !important; }
+      body.widok-raportow .raport-tabela { color: #000 !important; }
+      body.widok-raportow .raport-tabela td.jest { color: #000 !important; }
+      body.widok-raportow .raport-tabela tr.nieaktywny .osoba,
+      body.widok-raportow .raport-tabela tr.nieaktywny td.jest { color: #555 !important; }
+      body.widok-raportow .raport-tabela th.dzien,
+      body.widok-raportow .raport-tabela th.tydzien,
+      body.widok-raportow .raport-tabela .suma { color: #444 !important; }
+      body.widok-raportow .oplucie { color: #444 !important; }
+      /* ramki komórek: mgiełka dnia (#DBE3EC) byłaby na papierze ledwo
+       * widoczna — szara jak w każdym wydruku tabelarycznym */
+      body.widok-raportow .raport-tabela th,
+      body.widok-raportow .raport-tabela td { border-color: #999 !important; }
+
+      /* tabela: cała szerokość kartki, bez przewijania i przyklejania */
+      body.widok-raportow .tabela-otoczka {
+        overflow: visible !important;
+        border: none; border-radius: 0; background: #fff !important;
+      }
+      body.widok-raportow .raport-tabela { width: 100% !important; }
+      body.widok-raportow .raport-tabela .osoba {
+        position: static !important; z-index: auto;
+        background: #fff !important; box-shadow: none;
+        min-width: 0; max-width: none; overflow: visible;
+      }
+      /* wąskie kolumny dni mogą się skurczyć — 31 dni z obecnością
+       * mieści się na szerokość A4 pion */
+      body.widok-raportow .raport-tabela th.dzien,
+      body.widok-raportow .raport-tabela .suma { min-width: 0; }
+
+      /* podział stron: wiersz w całości, nagłówek tygodni/dni powtarzany
+       * na każdej stronie, tytuł nie zostaje osierocony na końcu strony.
+       * tfoot jak zwykła grupa wierszy: bez tego Chromium przy tabeli
+       * na 2+ stronach rysuje wiersz „Obecnych" PO ostatnim wierszu
+       * strony pierwszej (w środku tabeli!) zamiast na końcu całości */
+      body.widok-raportow .raport-tabela tfoot { display: table-row-group; }
+      body.widok-raportow .raport-tabela tr { break-inside: avoid; }
+      body.widok-raportow .raport-tabela thead { display: table-header-group; }
+      body.widok-raportow .raport-tytul { break-after: avoid; }
+
+      /* stopka wydruku — na ekranie display:none, tu ostatni blok */
+      body.widok-raportow .stopka-wydruku {
+        display: block; break-inside: avoid;
+        margin-top: 10px; padding-top: 5px;
+        border-top: 1px solid #999;
+        font-size: .7rem; color: #444;
+      }
+    }
   </style>
 </head>
 <body>
@@ -647,7 +735,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.11"></script>
-  <script src="app.js?v=v0.7.11"></script>
+  <script src="config.js?v=v0.7.12"></script>
+  <script src="app.js?v=v0.7.12"></script>
 </body>
 </html>

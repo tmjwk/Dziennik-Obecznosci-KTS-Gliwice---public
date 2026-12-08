@@ -76,6 +76,26 @@
  *     zmian (dajRaport liczy po stronie serwera — frontend po
  *     prostu nie trzyma już danych na starą datę).
  *
+ * r74 (wydruk raportu — zamówienie Tomka 8.12.2026, po rundzie
+ *     teoretycznej): „muszę przygotować wydruk tego raportu obecności".
+ *     Na papierze (Ctrl+P albo przycisk „Drukuj / PDF" w topbarze
+ *     raportów) zostaje TYLKO treść: tytuł „Obecność — …", tabela
+ *     (pasy tygodni, ✓, Σ, „Obecnych") i objaśnienie pod tabelą;
+ *     wszystko powyżej tytułu i poniżej adresu strony znika (@media
+ *     print + klasa .widok-raportow na body — ustawia ją TYLKO
+ *     renderujRaporty, więc Ctrl+P w innych widokach nie rusza nic).
+ *     Na końcu stopka wydruku: adres strony + „Wydrukowano:
+ *     dd.mm.rrrr, gg:mm" (data I godzina — wybór Tomka; odświeżana
+ *     przy beforeprint, więc zawsze chwila otwarcia okna drukowania).
+ *     A4 PIONOWO, czarno-biało na białym tle (jawne kolory — jasny
+ *     tekst trybu nocnego zniknąłby na papierze), tabela bez
+ *     przewijania poziomego i bez przyklejonej kolumny, nazwiska
+ *     pełne, wiersz nigdy nie przecięty między stronami, nagłówek
+ *     tygodni/dni powtarzany na każdej stronie. PDF = „Zapisz jako
+ *     PDF" w oknie drukowania (prawdziwy wektorowy plik — tekst
+ *     zaznaczalny; biblioteki typu html2pdf robiłyby z tabeli obraz).
+ *     Backend bez zmian (v0.2.15) — czysty frontend.
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -678,7 +698,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.11';
+var WERSJA_UI = 'v0.7.12';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -694,6 +714,9 @@ var IKONY = {
   /* r70: Raporty — wykres słupkowy (Ionicons v7 outline, ten sam zestaw
    * i styl co r55: currentColor, stroke-width 32) */
   raporty: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M32 32v448h448" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M192 448v-96M256 448V320M320 448V224M384 448V160" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg>',
+  /* r74: Drukuj / PDF — drukarka (Ionicons v7 outline „printer", ten sam
+   * zestaw i styl co r55/r70: currentColor, stroke-width 32) */
+  drukuj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M384 368h24a40 40 0 0040-40V192a40 40 0 00-40-40H104a40 40 0 00-40 40v136a40 40 0 0040 40h24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><rect x="128" y="240" width="256" height="256" rx="48" ry="48" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/><path d="M384 128V48a16 16 0 00-16-16H144a16 16 0 00-16 16v80" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/></svg>',
   obecnosc: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M336 64h32a48 48 0 0148 48v320a48 48 0 01-48 48H144a48 48 0 01-48-48V112a48 48 0 0148-48h32" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/><rect x="176" y="32" width="160" height="64" rx="26.13" ry="26.13" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="32"/></svg>',
   pobierz: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M336 176h40a40 40 0 0140 40v208a40 40 0 01-40 40H136a40 40 0 01-40-40V216a40 40 0 0140-40h40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M176 272l80 80 80-80M256 48v288"/></svg>',
   dodaj: '<svg class="ik" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M376 144c-3.92 52.87-44 96-88 96s-84.15-43.12-88-96c-4-55 35-96 88-96s92 42 88 96z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32"/><path d="M288 304c-87 0-175.3 48-191.64 138.6-2 10.92 4.21 21.4 15.65 21.4H464c11.44 0 17.62-10.48 15.65-21.4C463.3 352 375 304 288 304z" fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="M88 176v112M144 232H32"/></svg>',
@@ -1272,6 +1295,7 @@ function esc(s) {
 /* ------------------------------------------------ render główny */
 function renderuj() {
   var app = document.getElementById('app');
+  document.body.classList.remove('widok-raportow');   // r74: styl wydruku TYLKO w Raportach
 
   if (!S.stan) {
     app.innerHTML = '<div class="ekran-pelny"><div class="spinner"></div><p>Ładowanie…</p></div>';
@@ -3188,8 +3212,27 @@ function nazwaMiesiaca(m) {
   return (nazwy[nr - 1] || String(m)) + (czesci[0] ? ' ' + czesci[0] : '');
 }
 
-/** Widok Raporty: topbar (tytuł + wybór miesiąca + powrót), tabela, stopka. */
+/** r74: znacznik czasu wydruku — „Wydrukowano: dd.mm.rrrr, gg:mm" (data
+ *  i godzina — wybór Tomka). Wypełniany przy kliknięciu „Drukuj / PDF"
+ *  oraz w beforeprint (Ctrl+P / menu przeglądarki), więc godzina na
+ *  papierze to zawsze chwila otwarcia okna drukowania, nie renderu. */
+function znacznikWydruku() {
+  var el = document.getElementById('wydruk-kiedy');
+  if (!el) return;
+  var d = new Date();
+  var dwie = function (n) { return (n < 10 ? '0' : '') + n; };
+  el.textContent = 'Wydrukowano: ' + dwie(d.getDate()) + '.' + dwie(d.getMonth() + 1) + '.' + d.getFullYear() +
+    ', ' + dwie(d.getHours()) + ':' + dwie(d.getMinutes());
+}
+/* r74: Ctrl+P i menu przeglądarki też muszą dostać świeżą godzinę —
+ * beforeprint odpala się tuż przed podglądem/oknem drukowania */
+window.addEventListener('beforeprint', znacznikWydruku);
+
+/** Widok Raporty: topbar (tytuł + wybór miesiąca + Drukuj + powrót),
+ *  tabela, stopka. r74: klasa body .widok-raportow włącza styl wydruku
+ *  (patrz @media print w index.html) — TYLKO w tym widoku. */
 function renderujRaporty(app) {
+  document.body.classList.add('widok-raportow');
   var r = S.raport;
   app.innerHTML =
     '<div class="topbar">' +
@@ -3203,6 +3246,11 @@ function renderujRaporty(app) {
               }).join('')
             : '<option value="">…</option>') +
         '</select>' +
+        /* r74: Drukuj / PDF — otwiera okno drukowania (w nim „Zapisz jako
+         * PDF" daje plik); na telefonie sama ikona (.lbl-tb chowa tekst),
+         * jak sąsiad „Obecność". Na papierze topbar i tak znika (@media
+         * print), więc przycisk się NIE wydrukuje. */
+        '<button class="btn-ikona" id="btn-raport-drukuj" title="Wydruk / zapis PDF raportu (A4 pion, czarno-biały)">' + IKONY.drukuj + '<span class="lbl-tb">Drukuj / PDF</span></button>' +
         '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
       '</div>' +
     '</div>' +
@@ -3216,6 +3264,17 @@ function renderujRaporty(app) {
       (S.raportLaduje
         ? '<div class="ekran-pelny"><div class="spinner"></div><p>Ładuję raport…</p></div>'
         : (r && !S.raportBlad ? raportTabela(r) : '')) +
+      /* r74: stopka WYDRUKU — ostatni element wydruku (adres strony +
+       * znacznik czasu). Na ekranie niewidoczna (.stopka-wydruku =
+       * display:none w index.html; ożywa dopiero w @media print).
+       * Godzinę wypełnia znacznikWydruku (render = wartość zapasowa,
+       * przed drukiem i tak odświeżana). */
+      (r && !S.raportBlad && !S.raportLaduje
+        ? '<div class="stopka-wydruku">' +
+            '<div class="zrodlo">https://tmjwk.github.io/Dziennik-Obecznosci-KTS-Gliwice---public/</div>' +
+            '<div class="kiedy" id="wydruk-kiedy">Wydrukowano: —</div>' +
+          '</div>'
+        : '') +
     '</div>' +
     '<div class="stopka">' +
       '<div class="wiersz">' +
@@ -3231,6 +3290,7 @@ function renderujRaporty(app) {
         ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
     '</div>';
   podpinzRaporty();
+  znacznikWydruku();   // r74: wartość zapasowa na wydruku bez beforeprint
 }
 
 /** Numer tygodnia w ROKU wg ISO 8601 (r71, uwaga Tomka: „tydzień roku,
@@ -3336,6 +3396,11 @@ function raportTabela(r) {
 function podpinzRaporty() {
   var wyb = document.getElementById('raport-miesiac');
   if (wyb) wyb.addEventListener('change', function () { wczytajRaport(this.value); });
+  var drukuj = document.getElementById('btn-raport-drukuj');   // r74
+  if (drukuj) drukuj.addEventListener('click', function () {
+    znacznikWydruku();   // świeża godzina TUŻ przed otwarciem okna
+    window.print();
+  });
   var ob = document.getElementById('btn-obecnosc');
   if (ob) ob.addEventListener('click', function () {
     S.trybRaporty = false; S.szukane = ''; renderuj();
@@ -3491,6 +3556,7 @@ var PILKA_SVG =
 
 function pokazLogowanie(komunikat) {
   var app = document.getElementById('app');
+  document.body.classList.remove('widok-raportow');   // r74: wylogowanie z Raportów zdejmuje styl wydruku
   // co brakuje do pełnego działania (r17: ekran logowania ma być PIERWSZY
   // i ALWAYS — informacja o brakach to kartka info, nie karta ustawień)
   var braki = [];
