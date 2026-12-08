@@ -515,10 +515,9 @@
     .raport-tabela tr.nieaktywny .osoba b { font-weight: 400; }
     .raport-tabela .suma { font-weight: 700; min-width: 26px; color: var(--szary); }
     .raport-tabela .pusto { padding: 10px; color: var(--szary); }
-    /* r74: stopka WYDRUKU raportu (adres strony + „Wydrukowano: …") —
-     * na ekranie NIEWIDOCZNA; ożywa dopiero w @media print jako ostatni
-     * element wydruku (treść wstawia app.js, godzinę znacznikWydruku) */
-    .stopka-wydruku { display: none; }
+    /* r74: tu była stopka WYDRUKU (.stopka-wydruku, display:none na
+     * ekranie, ożywała w @media print). r75: USUNIĘTA w całości —
+     * uwaga Tomka: tej treści nie powinno w ogóle być na wydruku. */
 
     /* ---------- ekrany specjalne ---------- */
     .ekran-pelny {
@@ -629,13 +628,12 @@
     /* ===== r74: WYDRUK RAPORTU OBECNOŚCI ==================================
      * Specyfikacja Tomka (runda 74, potwierdzona punkt po punkcie):
      * na papierze zostaje TYLKO treść raportu — od tytułu „Obecność — …"
-     * do stopki z adresem strony; wszystko POWYŻEJ tytułu (topbar raportów:
+     * do samej tabeli; wszystko POWYŻEJ tytułu (topbar raportów:
      * pill „Raporty", wybór miesiąca, przycisk powrotu, „Drukuj / PDF")
-     * i PONIŻEJ adresu (przyciski trybów, wiersz wersji z mailem
-     * i Wyloguj) znika, razem z banerami. Na końcu dołożona stopka
-     * wydruku: adres strony + „Wydrukowano: dd.mm.rrrr, gg:mm"
-     * (data i godzina — uściślenie Tomka; wypełnia znacznikWydruku
-     * w app.js przy kliknięciu przycisku i przy Ctrl+P).
+     * i PONIŻEJ tabeli (przyciski trybów, wiersz wersji z mailem
+     * i Wyloguj) znika, razem z banerami. [r75: stopka wydruku
+     * (adres + „Wydrukowano") USUNIĘTA — na wydruku NIE MA nic
+     * poza tytułem i tabelą.]
      * A4 PIONOWO, margines 10 mm, CZARNO-BIAŁO na białym tle — jawne
      * kolory, NIE zmienne motywu: jasny tekst trybu nocnego zniknąłby
      * na białym papierze. Tabela: bez poziomego przewijania (overflow:
@@ -701,13 +699,15 @@
       body.widok-raportow .raport-tabela thead { display: table-header-group; }
       body.widok-raportow .raport-tytul { break-after: avoid; }
 
-      /* stopka wydruku — na ekranie display:none, tu ostatni blok */
-      body.widok-raportow .stopka-wydruku {
-        display: block; break-inside: avoid;
-        margin-top: 10px; padding-top: 5px;
-        border-top: 1px solid #999;
-        font-size: .7rem; color: #444;
-      }
+      /* r75: cały raport ZAWSZE na JEDNEJ stronie — dopasujWydruk()
+       * (app.js) mierzy wysokość treści wydruku i ustawia --wydruk-zoom
+       * < 1, gdy się nie mieści (uwaga Tomka: „wydruk ma ciągle dwie
+       * strony — druga strona zawierająca 4 wiersze musi zostać
+       * usunięta z wydruku"). zoom, nie transform: scale — zoom zmienia
+       * ROZKŁAD, więc łamanie stron naprawdę widzi pomniejszoną tabelę
+       * (transform pomniejszałby tylko wizualnie, a paginacja liczyłaby
+       * po starym rozkładzie). Mały raport: zoom = 1 (1:1, bez straty). */
+      body.widok-raportow .raporty-lista { zoom: var(--wydruk-zoom, 1); }
     }
   </style>
 </head>
@@ -735,7 +735,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.12"></script>
-  <script src="app.js?v=v0.7.12"></script>
+  <script src="config.js?v=v0.7.13"></script>
+  <script src="app.js?v=v0.7.13"></script>
 </body>
 </html>

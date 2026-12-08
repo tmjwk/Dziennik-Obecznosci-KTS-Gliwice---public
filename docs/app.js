@@ -79,14 +79,15 @@
  * r74 (wydruk raportu — zamówienie Tomka 8.12.2026, po rundzie
  *     teoretycznej): „muszę przygotować wydruk tego raportu obecności".
  *     Na papierze (Ctrl+P albo przycisk „Drukuj / PDF" w topbarze
- *     raportów) zostaje TYLKO treść: tytuł „Obecność — …", tabela
- *     (pasy tygodni, ✓, Σ, „Obecnych") i objaśnienie pod tabelą;
- *     wszystko powyżej tytułu i poniżej adresu strony znika (@media
+ *     raportów) zostaje TYLKO treść: tytuł „Obecność — …" i tabela
+ *     (pasy tygodni, ✓, Σ, „Obecnych"); [r75: objaśnienie pod tabelą
+ *     usunięte — patrz niżej] wszystko powyżej tytułu i poniżej adresu strony znika (@media
  *     print + klasa .widok-raportow na body — ustawia ją TYLKO
  *     renderujRaporty, więc Ctrl+P w innych widokach nie rusza nic).
  *     Na końcu stopka wydruku: adres strony + „Wydrukowano:
  *     dd.mm.rrrr, gg:mm" (data I godzina — wybór Tomka; odświeżana
  *     przy beforeprint, więc zawsze chwila otwarcia okna drukowania).
+ *     [r75: stopka wydruku USUNIĘTA w całości — patrz r75 pkt 3.]
  *     A4 PIONOWO, czarno-biało na białym tle (jawne kolory — jasny
  *     tekst trybu nocnego zniknąłby na papierze), tabela bez
  *     przewijania poziomego i bez przyklejonej kolumny, nazwiska
@@ -95,6 +96,35 @@
  *     PDF" w oknie drukowania (prawdziwy wektorowy plik — tekst
  *     zaznaczalny; biblioteki typu html2pdf robiłyby z tabeli obraz).
  *     Backend bez zmian (v0.2.15) — czysty frontend.
+ *
+ * r75 (lista członków — prośba Tomka 8.12.2026: „w widoku członkowie
+ *     ukryj grupę i datę dołączenia. np GR1 · dołączył: 22.11.2026"):
+ *     w wierszach listy Członkowie znika linia „GR1 · dołączył: …" —
+ *     zostaje samo imię i nazwisko. Zostają natomiast „ur. … (NN l.)"
+ *     i znacznik NIEAKTYWNY; bez nich wiersz wcale nie dostaje linii
+ *     small (czystszy). Ten sam wzór w przerysowaniu przez szukajkę
+ *     (podpinzCzlonkow) — dotąd jej wersja nie pokazywała nawet „ur."
+ *     (niespójność usunięta). Grupa i data dołączenia NIE znikają
+ *     z apki: edycja członka (modal), filtry grup w Obecności i kafle
+ *     pokazują je jak dotąd. Backend bez zmian (v0.2.15).
+ *     + DWA kolejne zgłoszenia z tej samej rundy:
+ *     1) „to […] jest niepotrzebne" — LEGENDA pod tabelą raportu
+ *        („Tygodnie: Tn = tydzień roku nr n (ISO 8601…); ✓ = …; Σ = …;
+ *        wiersz «Obecnych» = …; Osoby szare = …") USUNIĘTA w całości
+ *        (również z wydruku).
+ *     2) „wydruk ma ciągle dwie strony — druga strona zawierająca
+ *        4 wiersze musi zostać usunięta z wydruku" — wydruk raportu
+ *        ZAWSZE na JEDNEJ stronie A4: dopasujWydruk() mierzy wysokość
+ *        treści wydruku i ustawia --wydruk-zoom < 1, gdy się nie
+ *        mieści; @media print aplikuje zoom do .raporty-lista (zoom,
+ *        nie transform — zoom zmienia rozkład, więc łamanie stron
+ *        naprawdę widzi pomniejszoną tabelę). Małe raporty drukują
+ *        się 1:1 (zoom = 1, bez straty czytelności).
+ *     3) „treści, którą nie wiadomo po co pchasz na drugą stronę,
+ *        nie powinno w ogóle być na wydruku" — STOPKA WYDRUKU z r74
+ *        (adres strony + „Wydrukowano: dd.mm.rrrr, gg:mm") USUNIĘTA
+ *        w całości (DOM, znacznikWydruku, beforeprint, CSS): na
+ *        papierze zostaje TYLKO tytuł i tabela.
  *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
@@ -698,7 +728,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.12';
+var WERSJA_UI = 'v0.7.13';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -2519,13 +2549,20 @@ function renderujCzlonkow(app) {
         var sz = S.szukane.toLowerCase();
         return (z.imie + ' ' + z.nazwisko).toLowerCase().indexOf(sz) !== -1;
       }).map(function (z) {
+        /* r75 (prośba Tomka: „w widoku członkowie ukryj grupę i datę
+         * dołączenia. np GR1 · dołączył: 22.11.2026"): w wierszu listy
+         * zostaje samo imię i nazwisko. ZOSTAJĄ natomiast „ur. … (NN l.)"
+         * i znacznik NIEAKTYWNY (funkcjonalne — o nie nie prosił); gdy
+         * żadne z nich nie występuje, wiersz w ogóle nie dostaje linii
+         * small. Grupa i data dołączenia nadal są w oknie EDYCJI członka. */
+        var drobiazgi = [];
+        if (z.ur) drobiazgi.push('ur. ' + formatujDate(z.ur) + ' (' + wiek(z.ur) + ' l.)');
+        if (!z.aktywny) drobiazgi.push('NIEAKTYWNY');
         return '<div class="wiersz-czlonka' + (z.aktywny ? '' : ' nieaktywny') + '" data-id="' + esc(z.id) + '">' +
           '<div class="dane"><b>' + (S.sortowanie === 'nazwisko'
             ? esc(z.nazwisko + ' ' + z.imie)
             : esc(z.imie + ' ' + z.nazwisko)) + '</b>' +
-          '<small>' + esc(z.grupa) + ' · dołączył: ' + (z.dolaczyl ? formatujDate(z.dolaczyl) : '—') +
-            (z.ur ? ' · ur. ' + formatujDate(z.ur) + ' (' + wiek(z.ur) + ' l.)' : '') +
-            (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
+          (drobiazgi.length ? '<small>' + drobiazgi.join(' · ') + '</small>' : '') + '</div>' +
           '<div class="akcje">' +
             '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">' + IKONY.edytuj + 'Edytuj</button>' +
             '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? IKONY.deaktywuj + 'Deaktywuj' : IKONY.aktywuj + 'Aktywuj') + '</button>' +
@@ -3212,21 +3249,73 @@ function nazwaMiesiaca(m) {
   return (nazwy[nr - 1] || String(m)) + (czesci[0] ? ' ' + czesci[0] : '');
 }
 
-/** r74: znacznik czasu wydruku — „Wydrukowano: dd.mm.rrrr, gg:mm" (data
- *  i godzina — wybór Tomka). Wypełniany przy kliknięciu „Drukuj / PDF"
- *  oraz w beforeprint (Ctrl+P / menu przeglądarki), więc godzina na
- *  papierze to zawsze chwila otwarcia okna drukowania, nie renderu. */
-function znacznikWydruku() {
-  var el = document.getElementById('wydruk-kiedy');
-  if (!el) return;
-  var d = new Date();
-  var dwie = function (n) { return (n < 10 ? '0' : '') + n; };
-  el.textContent = 'Wydrukowano: ' + dwie(d.getDate()) + '.' + dwie(d.getMonth() + 1) + '.' + d.getFullYear() +
-    ', ' + dwie(d.getHours()) + ':' + dwie(d.getMinutes());
+/* r74: tu była stopka wydruku („Wydrukowano: …" + znacznikWydruku
+ * i beforeprint). r75 (uwaga Tomka: treść pchana na drugą stronę
+ * „nie powinno w ogóle być na wydruku") — USUNIĘTA w całości:
+ * na papierze zostaje TYLKO tytuł i tabela. */
+
+/** r75: wydruk raportu ZAWSZE na jedną stronę A4 (uwaga Tomka: „wydruk
+ *  ma ciągle dwie strony — druga strona zawierająca 4 wiersze musi
+ *  zostać usunięta z wydruku"). Mierzy wysokość tego, co pójdzie na
+ *  papier (tytuł + tabela), i gdy nie mieści się
+ *  w obszarze kartki, ustawia --wydruk-zoom < 1; @media print (index.html)
+ *  aplikuje go jako zoom do .raporty-lista. zoom (a NIE transform:
+ *  scale!) — zoom zmienia ROZKŁAD, więc łamanie stron naprawdę widzi
+ *  pomniejszoną tabelę (transform pomniejszałby tylko wizualnie,
+ *  a łamanie liczyłoby po starym rozkładzie i papier by się nie
+ *  zmienił).
+ *  DWIE PUŁAPKI wykryte empirycznie (stąd kształt funkcji):
+ *  1. Budżet kartki to NIE teoretyczne 277 mm ≈ 1047 px — realny
+ *     silnik wydruku Chromiuna mieści 1039 px (1039 → 1 strona,
+ *     1040 → 2 strony). Celujemy w 1032 px (zapas na różnice wersji).
+ *  2. zoom NIE skaluje proporcjonalnie: zwęża on UKŁAD WEWNĘTRZNY
+ *     (przy zoom z tabela układa się w szerokości 190 mm × z), więc
+ *     nazwiska zawijają się bardziej i tabela robi się ~2% WYŻSZA,
+ *     zanim zoom pomnoży całość. Dlatego liczymy z ITERACYJNIE:
+ *     próbkę mierzymy Z APLIKOWANYM tym samym zoomem (klon + zoom
+ *     to dokładnie to, co robi silnik wydruku), a wynik korygujemy,
+ *     aż wejdzie w budżet — pomiar sam się naprawia.
+ *  Próbka: klon .raporty-lista o szerokości kartki (190 mm) z ręcznie
+ *  powtórzonymi nadpisaniami z @media print (klon żyje w stylach
+ *  ekranu). Wołane przed KAŻDYM drukiem: przyciskiem „Drukuj / PDF"
+ *  oraz z beforeprint (Ctrl+P / menu przeglądarki). */
+function dopasujWydruk() {
+  var lista = document.querySelector('.raporty-lista');
+  if (!lista || !lista.querySelector('.raport-tabela')) return;   // nie w widoku raportów
+  var probka = lista.cloneNode(true);
+  /* kontener pomiaru = kartka: 190 mm szerokości, poza ekranem */
+  probka.style.cssText += 'position:absolute;left:-9999px;top:0;width:190mm;max-width:none;margin:0;visibility:hidden;';
+  /* nadpisania ekranowe → wydrukowe (klon ma klasy ekranowe) */
+  var banery = probka.querySelectorAll('.baner-wersji, .baner-aktualizacji, .ponow, .toast-info');
+  for (var i = 0; i < banery.length; i++) banery[i].style.display = 'none';
+  var otoczka = probka.querySelector('.tabela-otoczka');
+  if (otoczka) otoczka.style.cssText += 'overflow:visible;border:none;border-radius:0;background:#fff;';
+  var tabela = probka.querySelector('.raport-tabela');
+  if (tabela) tabela.style.width = '100%';
+  var komorki = probka.querySelectorAll('.osoba');
+  for (var j = 0; j < komorki.length; j++)
+    komorki[j].style.cssText += 'position:static;background:#fff;box-shadow:none;min-width:0;max-width:none;overflow:visible;';
+  var waskie = probka.querySelectorAll('th.dzien, .suma');
+  for (var k = 0; k < waskie.length; k++) waskie[k].style.minWidth = '0';
+  document.body.appendChild(probka);
+  /* iteracja: hz = wysokość PO zoomie (razem z dodatkowym zawijaniem);
+   * zaczynamy od 1:1 i schodzimy proporcjonalnie, aż wejdzie w budżet.
+   * Budżet = 1000 px: teoretyczny obszar to 1047 px, ale pomiary na
+   * żywym wydruku pokazały, że realny układ potrafi wyjść ~2% WYŻEJ
+   * niż próbka (subpiksele + różnice kontekstu) — ~4,5% zapasu
+   * pochłania to z nadwyżką dla każdego rozmiaru raportu. */
+  var maxH = 1000;
+  var z = 1;
+  for (var n = 0; n < 4; n++) {
+    probka.style.zoom = z >= 0.999 ? '' : String(z);
+    var hz = probka.getBoundingClientRect().height;
+    if (hz <= maxH || z < 0.05) break;
+    z = z * maxH / hz;
+  }
+  document.body.removeChild(probka);
+  document.documentElement.style.setProperty('--wydruk-zoom', z >= 0.999 ? '' : String(z));
 }
-/* r74: Ctrl+P i menu przeglądarki też muszą dostać świeżą godzinę —
- * beforeprint odpala się tuż przed podglądem/oknem drukowania */
-window.addEventListener('beforeprint', znacznikWydruku);
+window.addEventListener('beforeprint', dopasujWydruk);   // r75: Ctrl+P — wzorzec znacznikaWydruku
 
 /** Widok Raporty: topbar (tytuł + wybór miesiąca + Drukuj + powrót),
  *  tabela, stopka. r74: klasa body .widok-raportow włącza styl wydruku
@@ -3264,17 +3353,9 @@ function renderujRaporty(app) {
       (S.raportLaduje
         ? '<div class="ekran-pelny"><div class="spinner"></div><p>Ładuję raport…</p></div>'
         : (r && !S.raportBlad ? raportTabela(r) : '')) +
-      /* r74: stopka WYDRUKU — ostatni element wydruku (adres strony +
-       * znacznik czasu). Na ekranie niewidoczna (.stopka-wydruku =
-       * display:none w index.html; ożywa dopiero w @media print).
-       * Godzinę wypełnia znacznikWydruku (render = wartość zapasowa,
-       * przed drukiem i tak odświeżana). */
-      (r && !S.raportBlad && !S.raportLaduje
-        ? '<div class="stopka-wydruku">' +
-            '<div class="zrodlo">https://tmjwk.github.io/Dziennik-Obecznosci-KTS-Gliwice---public/</div>' +
-            '<div class="kiedy" id="wydruk-kiedy">Wydrukowano: —</div>' +
-          '</div>'
-        : '') +
+      /* r74: tu była stopka WYDRUKU (adres strony + „Wydrukowano").
+       * r75: USUNIĘTA — na wydruku zostaje TYLKO tytuł i tabela
+       * (uwaga Tomka: ta treść nie powinna być w ogóle na wydruku). */
     '</div>' +
     '<div class="stopka">' +
       '<div class="wiersz">' +
@@ -3290,7 +3371,6 @@ function renderujRaporty(app) {
         ' · <button class="link-wyloguj" id="stopka-wyloguj" title="Zakończ sesję na tym urządzeniu">Wyloguj</button></p>' +
     '</div>';
   podpinzRaporty();
-  znacznikWydruku();   // r74: wartość zapasowa na wydruku bez beforeprint
 }
 
 /** Numer tygodnia w ROKU wg ISO 8601 (r71, uwaga Tomka: „tydzień roku,
@@ -3386,10 +3466,7 @@ function raportTabela(r) {
         '<tr><td class="pusto" colspan="' + (dni.length + 2) + '">Brak osób do pokazania w tym miesiącu.</td></tr>') + '</tbody>' +
       '<tfoot><tr><th class="osoba">Obecnych</th>' + komorkiStopki +
         '<td class="suma">' + sumaMiesiaca + '</td></tr></tfoot>' +
-    '</table></div>' +
-    '<p class="oplucie">Tygodnie: Tn = tydzień roku nr n (ISO 8601: pon–nd); pokazane są tylko dni z zanotowaną obecnością. '
-    + '✓ = obecność danego dnia; Σ = suma obecności osoby w miesiącu; wiersz „Obecnych" = frekwencja treningu. '
-    + 'Osoby szare = dziś nieaktywne, ale z obecnościami w tym miesiącu.</p>';
+    '</table></div>';
 }
 
 /** Słuchacze widoku Raporty (wzorzec podpinzCzlonkow). */
@@ -3398,7 +3475,7 @@ function podpinzRaporty() {
   if (wyb) wyb.addEventListener('change', function () { wczytajRaport(this.value); });
   var drukuj = document.getElementById('btn-raport-drukuj');   // r74
   if (drukuj) drukuj.addEventListener('click', function () {
-    znacznikWydruku();   // świeża godzina TUŻ przed otwarciem okna
+    dopasujWydruk();    // r75: zmieść wydruk na jednej stronie TUŻ przed oknem
     window.print();
   });
   var ob = document.getElementById('btn-obecnosc');
@@ -3438,11 +3515,18 @@ function podpinzCzlonkow() {
       var s = S.szukane.toLowerCase();
       return (z.imie + ' ' + z.nazwisko).toLowerCase().indexOf(s) !== -1;
     }).map(function (z) {
+      /* r75: filtr szukajki przerysowuje wiersze — TEN SAM wzór co
+       * renderujCzlonkow (grupa i „dołączył" ukryte, ur./NIEAKTYWNY
+       * zostają). Przy okazji koniec niespójności: wersja z filtra
+       * dotąd w ogóle nie pokazywała „ur." — teraz obie identyczne. */
+      var drobiazgi = [];
+      if (z.ur) drobiazgi.push('ur. ' + formatujDate(z.ur) + ' (' + wiek(z.ur) + ' l.)');
+      if (!z.aktywny) drobiazgi.push('NIEAKTYWNY');
       return '<div class="wiersz-czlonka' + (z.aktywny ? '' : ' nieaktywny') + '" data-id="' + esc(z.id) + '">' +
         '<div class="dane"><b>' + (S.sortowanie === 'nazwisko'
           ? esc(z.nazwisko + ' ' + z.imie)
           : esc(z.imie + ' ' + z.nazwisko)) + '</b>' +
-        '<small>' + esc(z.grupa) + ' · dołączył: ' + (z.dolaczyl ? formatujDate(z.dolaczyl) : '—') + (z.aktywny ? '' : ' · NIEAKTYWNY') + '</small></div>' +
+        (drobiazgi.length ? '<small>' + drobiazgi.join(' · ') + '</small>' : '') + '</div>' +
         '<div class="akcje">' +
           '<button data-akcja="edytuj" data-id="' + esc(z.id) + '">' + IKONY.edytuj + 'Edytuj</button>' +
           '<button data-akcja="przelacz" data-id="' + esc(z.id) + '">' + (z.aktywny ? IKONY.deaktywuj + 'Deaktywuj' : IKONY.aktywuj + 'Aktywuj') + '</button>' +
