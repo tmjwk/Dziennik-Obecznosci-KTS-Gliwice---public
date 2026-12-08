@@ -126,6 +126,20 @@
  *        w całości (DOM, znacznikWydruku, beforeprint, CSS): na
  *        papierze zostaje TYLKO tytuł i tabela.
  *
+ * r76 (logo na wydruku — prośba Tomka 8.12.2026: „wkomponuj do
+ *     wydruku logo, zgodnie z zasadami estetyki i kompozycji"):
+ *     głowica wydruku (letterhead) — logo klubu z lewej (14 mm),
+ *     tytuł „Obecność — …" w pionowym środku obok niego, odstęp
+ *     4 mm; tytuł na papierze odrobinę większy (1.25rem), by dać
+ *     proporcje głowicy DOKUMENTU. Na ekranie logo niewidoczne
+ *     (widok raportów bez zmian) — ożywa tylko w @media print.
+ *     Ten sam plik co na logowaniu (logo.png, ?v= z cache).
+ *     Logo na papierze w kolorze (tożsamość klubu); na drukarce
+ *     czarno-białej samo zejdzie do skali szarości. Sonda
+ *     dopasujWydruk mierzy głowicę z logo (dodatkowe ~20 px
+ *     budżetu) — wydruk wciąż gwarantowanie na JEDNEJ stronie.
+ *     Backend bez zmian (v0.2.15).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -728,7 +742,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.13';
+var WERSJA_UI = 'v0.7.14';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3297,14 +3311,25 @@ function dopasujWydruk() {
     komorki[j].style.cssText += 'position:static;background:#fff;box-shadow:none;min-width:0;max-width:none;overflow:visible;';
   var waskie = probka.querySelectorAll('th.dzien, .suma');
   for (var k = 0; k < waskie.length; k++) waskie[k].style.minWidth = '0';
+  /* r76: głowica wydruku (logo + tytuł) — powtórz nadpisania
+   * z @media print, żeby pomiar mierzył ją jak na papierze
+   * (na ekranie logo jest niewidoczne) */
+  var naglowek = probka.querySelector('.naglowek-wydruku');
+  if (naglowek) {
+    naglowek.style.cssText += 'display:flex;align-items:center;gap:4mm;margin:0 0 8px;';
+    var logoP = naglowek.querySelector('img');
+    if (logoP) logoP.style.cssText += 'display:block;height:14mm;width:auto;';
+    var tytulP = naglowek.querySelector('.raport-tytul');
+    if (tytulP) tytulP.style.cssText += 'margin:0;font-size:1.25rem;';
+  }
   document.body.appendChild(probka);
   /* iteracja: hz = wysokość PO zoomie (razem z dodatkowym zawijaniem);
    * zaczynamy od 1:1 i schodzimy proporcjonalnie, aż wejdzie w budżet.
-   * Budżet = 1000 px: teoretyczny obszar to 1047 px, ale pomiary na
-   * żywym wydruku pokazały, że realny układ potrafi wyjść ~2% WYŻEJ
-   * niż próbka (subpiksele + różnice kontekstu) — ~4,5% zapasu
-   * pochłania to z nadwyżką dla każdego rozmiaru raportu. */
-  var maxH = 1000;
+   * Budżet = 950 px: teoretyczny obszar to 1047 px, ale pomiary na
+   * żywym wydruku pokazały, że realny układ wychodzi ~1-2% WYŻEJ niż
+   * próbka (subpiksele + różnice kontekstu fragmentacji) — ~9% zapasu
+   * pochłania to z dużą nadwyżką dla każdego rozmiaru raportu. */
+  var maxH = 950;
   var z = 1;
   for (var n = 0; n < 4; n++) {
     probka.style.zoom = z >= 0.999 ? '' : String(z);
@@ -3315,7 +3340,7 @@ function dopasujWydruk() {
   document.body.removeChild(probka);
   document.documentElement.style.setProperty('--wydruk-zoom', z >= 0.999 ? '' : String(z));
 }
-window.addEventListener('beforeprint', dopasujWydruk);   // r75: Ctrl+P — wzorzec znacznikaWydruku
+window.addEventListener('beforeprint', dopasujWydruk);   // r75: Ctrl+P też dostaje świeży zoom
 
 /** Widok Raporty: topbar (tytuł + wybór miesiąca + Drukuj + powrót),
  *  tabela, stopka. r74: klasa body .widok-raportow włącza styl wydruku
@@ -3406,7 +3431,16 @@ function raportTabela(r) {
   }).map(Number).sort(function (a, b) { return a - b; });
 
   if (!dni.length) {
-    return '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
+    /* r76 (prośba Tomka: „wkomponuj do wydruku logo — zgodnie
+     * z zasadami estetyki i kompozycji"): głowica wydruku
+     * (letterhead) — logo klubu z lewej, tytuł w pionowym środku
+     * obok niego. Na EKRANIE logo niewidoczne (tytuł jak dotąd);
+     * ożywa dopiero w @media print (index.html). Ten sam plik
+     * co na logowaniu (logo.png — po ?v= wchodzi z cache). */
+    return '<div class="naglowek-wydruku">' +
+        '<img class="logo-wydruku" src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice">' +
+        '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
+      '</div>' +
       '<p class="oplucie">Brak zanotowanych obecności w tym miesiącu — wybierz inny z listy.</p>';
   }
 
@@ -3455,7 +3489,11 @@ function raportTabela(r) {
       '" title="Tydzień ' + t.nr + '/' + t.rok + ' (dni: ' + t.dni.join(', ') + ')">T' + t.nr + '</th>';
   }).join('');
 
-  return '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
+  /* r76: głowica wydruku (logo + tytuł) — j.w. (kompozycja letterhead) */
+  return '<div class="naglowek-wydruku">' +
+      '<img class="logo-wydruku" src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice">' +
+      '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
+    '</div>' +
     '<div class="tabela-otoczka"><table class="raport-tabela" aria-label="Obecności w ' + esc(nazwaMiesiaca(r.miesiac)) + '">' +
       '<thead><tr>' +
         '<th class="osoba" rowspan="2" scope="col">Osoba</th>' + pasyTygodni +

@@ -486,6 +486,9 @@
     }
     .raporty-lista { max-width: 920px; }
     .raport-tytul { font-size: 1.05rem; margin: 6px 0 8px; }
+    /* r76: nagłówek WYDRUKU — logo (tylko papier). Na ekranie logo
+     * NIEWIDOCZNE, więc tytuł raportu wygląda dokładnie jak dotąd. */
+    .naglowek-wydruku img { display: none; }
     .tabela-otoczka {
       /* 31 wąskich kolumn + nazwisko nie zmieszczą się w 375 px — tabela
        * przewija się W POZIOMIE wewnątrz własnego pojemnika (responsywnie,
@@ -697,7 +700,32 @@
       body.widok-raportow .raport-tabela tfoot { display: table-row-group; }
       body.widok-raportow .raport-tabela tr { break-inside: avoid; }
       body.widok-raportow .raport-tabela thead { display: table-header-group; }
-      body.widok-raportow .raport-tytul { break-after: avoid; }
+      /* r74 miał tu „.raport-tytul { break-after: avoid }" (tytuł nie
+       * osierocony na końcu strony). r76: ZDEJĘTE — od r75 cały raport
+       * gwarantowanie mieści się na JEDNEJ stronie (auto-zoom), więc
+       * osierocenie tytułu nie grozi; a „break-after: avoid" na głowicy
+       * (flex) i na h2 WEWNĄTRZ flexa jednocześnie wpadało na patologię
+       * fragmentacji Chromiuna: 2 strony NIEZALEŻNIE od zoomu (nawet
+       * przy 0.88!) — strona 2 dostawała powtórzony nagłówek + „Obecnych". */
+
+      /* r76 (prośba Tomka: „wkomponuj do wydruku logo — zgodnie
+       * z zasadami estetyki i kompozycji"): głowica wydruku w układzie
+       * papieru firmowego (letterhead) — logo klubu z lewej (14 mm),
+       * tytuł w PIONOWYM środku obok niego, odstęp 4 mm; tytuł
+       * odrobinę większy niż na ekranie (1.25rem), by dać proporcje
+       * głowicy dokumentu, a nie ekranu. Logo idzie na papier
+       * w KOLORZE (tożsamość klubu); na drukarce czarno-białej samo
+       * zejdzie do skali szarości. */
+      body.widok-raportow .naglowek-wydruku {
+        display: flex; align-items: center; gap: 4mm;
+        margin: 0 0 8px;
+      }
+      body.widok-raportow .naglowek-wydruku img {
+        display: block; height: 14mm; width: auto;
+      }
+      body.widok-raportow .naglowek-wydruku .raport-tytul {
+        margin: 0; font-size: 1.25rem;
+      }
 
       /* r75: cały raport ZAWSZE na JEDNEJ stronie — dopasujWydruk()
        * (app.js) mierzy wysokość treści wydruku i ustawia --wydruk-zoom
@@ -735,7 +763,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.13"></script>
-  <script src="app.js?v=v0.7.13"></script>
+  <script src="config.js?v=v0.7.14"></script>
+  <script src="app.js?v=v0.7.14"></script>
 </body>
 </html>
