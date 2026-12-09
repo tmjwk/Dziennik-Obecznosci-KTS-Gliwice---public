@@ -712,6 +712,36 @@
       body.widok-raportow .raport-tabela th.dzien,
       body.widok-raportow .raport-tabela .suma { min-width: 0; }
 
+      /* r80 (decyzja Tomka po koncepcyjnym PDF-zie z 4 wariantami:
+       * „skłaniam się do wersji W1"): naprzemienne kolory WYDRUKU —
+       * ZEBRA WIERSZY + GRANICE TYGODNI. Dwa niezależne mechanizmy:
+       * tło prowadzi oko w POZIOMIE (co drugi wiersz osób #f3f3f3
+       * — 3% szarości: tekst pozostaje głównym kontrastem także przy
+       * skali czcionki od ~0,62 rem, oszczędny toner, bezpieczne
+       * na drukarce cz-b), pion czytają nagłówki T… wzmocnione
+       * kreską #666 na pierwszym dniu każdego pasa (klasę .pocz-tydz
+       * przydziela app.js — początki tygodni wypadają w różnych
+       * miesiącach na różnych dniach, nth-child z CSS by nie
+       * wystarczył; pas co tydzień, nie dzień — dzienne migotałyby).
+       * Czysto wydrukowe — na EKRANIE tabela bez zmian. */
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body.widok-raportow .raport-tabela tbody tr:nth-child(even) {
+        background: #f3f3f3 !important;
+      }
+      /* kolumna Osoba ma z printu sztywne #fff (ochrona przed ciemnym
+       * var(--karta) trybu nocnego) — w wierszach zebry ma być jak
+       * cała linia, inaczej przerwana */
+      body.widok-raportow .raport-tabela tbody tr:nth-child(even) .osoba {
+        background: #f3f3f3 !important;
+      }
+      body.widok-raportow .raport-tabela .pocz-tydz {
+        /* 1,5pt = 2 px: całkowite px (w border-collapse Chromium
+         * przyciąga szerokości do inta — 1pt spadało do 1px, czyli
+         * grubość zwykłej kratki #999) — granica tygodnia ma być
+         * wyraźnie mocniejsza od siatki, nie tylko ciemniejsza */
+        border-left: 1.5pt solid #666 !important;
+      }
+
       /* podział stron: wiersz w całości, nagłówek tygodni/dni powtarzany
        * na każdej stronie. tfoot jak zwykła grupa wierszy: bez tego
        * Chromium przy tabeli na 2+ stronach rysuje wiersz „Obecnych"
@@ -813,7 +843,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.17"></script>
-  <script src="app.js?v=v0.7.17"></script>
+  <script src="config.js?v=v0.7.18"></script>
+  <script src="app.js?v=v0.7.18"></script>
 </body>
 </html>

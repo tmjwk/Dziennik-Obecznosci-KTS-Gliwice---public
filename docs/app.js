@@ -200,6 +200,18 @@
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
  *     Backend bez zmian (v0.2.15).
  *
+ * r80 (naprzemienne kolory WYDRUKU — decyzja Tomka po koncepcyjnym
+ *     PDF-zie z 4 wariantami: „skłaniam się do wersji W1"): W1 = zebra
+ *     WIERSZY (co drugi wiersz osób #f3f3f3 — tło prowadzi oko
+ *     w poziomie przez 31 kolumn) + GRANICE TYGODNI (pion #666
+ *     na pierwszym dniu każdego pasa — pion czytają nagłówki T…,
+ *     pas co 7 dni, nie dzień: dzienne pasy migotałyby). Klasę
+ *     .pocz-tydz przydziela raportTabela (początki tygodni wypadają
+ *     w różnych miesiącach na różnych dniach); kolory i zebry
+ *     żyją w @media print (index.html) z print-color-adjust: exact
+ *     — bez tego Chrome w ogóle nie drukuje tła. Ekran bez zmian.
+ *     Backend bez zmian (v0.2.15).
+ *
  * r79 (linia meta USUNIĘTA z wydruku — zgłoszenie Tomka 9.12.2026:
  *     „nie ma sensu, aby były dwie linie o praktycznie identycznej
  *     treści — jedną trzeba usunąć"): linia z r78 (nazwa aplikacji
@@ -814,7 +826,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.17';
+var WERSJA_UI = 'v0.7.18';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3566,6 +3578,13 @@ function raportTabela(r) {
     }
   });
 
+  // r80: pierwszy pokazany dzień każdego pasa tygodnia — na tej kolumnie
+  // wydruk rysuje GRANICĘ tygodnia (klasa .pocz-tydz, patrz @media print
+  // w index.html). Początki tygodni wypadają w różnych miesiącach na
+  // różnych dniach, więc czysty CSS (nth-child) by nie wystarczył.
+  var poczatki = {};
+  pasy.forEach(function (t) { poczatki[t.dni[0]] = 1; });
+
   var wiersze = osoby.map(function (o) {
     var suma = 0;
     var komorki = '';
@@ -3573,8 +3592,8 @@ function raportTabela(r) {
       var jest = !!(r.dni[String(d)] && r.dni[String(d)].indexOf(o.id) !== -1);
       if (jest) suma++;
       komorki += jest
-        ? '<td class="jest" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (d < 10 ? '0' + d : d) + '">✓</td>'
-        : '<td></td>';
+        ? '<td class="jest' + (poczatki[d] ? ' pocz-tydz' : '') + '" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (d < 10 ? '0' + d : d) + '">✓</td>'
+        : '<td' + (poczatki[d] ? ' class="pocz-tydz"' : '') + '></td>';
     });
     return '<tr' + (o.aktywny ? '' : ' class="nieaktywny"') + '>' +
       '<th class="osoba"><b>' + (S.sortowanie === 'nazwisko'
@@ -3584,17 +3603,19 @@ function raportTabela(r) {
   }).join('');
 
   var komorkiDni = dni.map(function (d) {
-    return '<th class="dzien" scope="col">' + d + '</th>';
+    return '<th class="dzien' + (poczatki[d] ? ' pocz-tydz' : '') + '" scope="col">' + d + '</th>';
   }).join('');
   var komorkiStopki = '';
   var sumaMiesiaca = 0;
   dni.forEach(function (d) {
     var ileDnia = (r.dni[String(d)] && r.dni[String(d)].length) || 0;
     sumaMiesiaca += ileDnia;
-    komorkiStopki += '<td class="suma">' + (ileDnia || '') + '</td>';
+    komorkiStopki += '<td class="suma' + (poczatki[d] ? ' pocz-tydz' : '') + '">' + (ileDnia || '') + '</td>';
   });
+  /* r80: każdy pas tygodnia też z granicą (spójna linia pionowa
+   * od thead do tfoot) */
   var pasyTygodni = pasy.map(function (t) {
-    return '<th class="tydzien" scope="colgroup" colspan="' + t.dni.length +
+    return '<th class="tydzien pocz-tydz" scope="colgroup" colspan="' + t.dni.length +
       '" title="Tydzień ' + t.nr + '/' + t.rok + ' (dni: ' + t.dni.join(', ') + ')">T' + t.nr + '</th>';
   }).join('');
 
