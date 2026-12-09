@@ -97,6 +97,13 @@
       cursor: pointer; flex-shrink: 0; white-space: nowrap;
     }
     .btn-ikona:active { background: rgba(255,255,255,.3); }
+    /* r78 (zgłoszenie Tomka: „przycisk drukuj/pdf nie może być aktywny
+     * dopóki dane nie zostaną załadowane"): „Drukuj / PDF" dostaje
+     * disabled na czas ładowania / błędu / braku danych — klik nie
+     * otworzy okna drukowania „w próżnię" (bez okresu do wydruku).
+     * Stan wizualny: przygaszony; brak reakcji na tap. */
+    .btn-ikona:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-ikona:disabled:active { background: rgba(255,255,255,.14); }
     /* r55 (wybór Tomka z r54: Ionicons, ionicons.com, MIT): ikonki UI
      * jako SVG inline (app.js, var IKONY — klasa .ik). Zamiast emoji,
      * które każdy system rysuje inaczej i przy ~15 px były słabo
@@ -489,6 +496,9 @@
     /* r76: nagłówek WYDRUKU — logo (tylko papier). Na ekranie logo
      * NIEWIDOCZNE, więc tytuł raportu wygląda dokładnie jak dotąd. */
     .naglowek-wydruku img { display: none; }
+    /* r78: linia meta wydruku (nazwa aplikacji ← | czas →) — czysto
+     * wydrukowa (pierwsza linia papieru), na ekranie NIEWIDOCZNA */
+    .naglowek-dokumentu { display: none; }
     .tabela-otoczka {
       /* 31 wąskich kolumn + nazwisko nie zmieszczą się w 375 px — tabela
        * przewija się W POZIOMIE wewnątrz własnego pojemnika (responsywnie,
@@ -706,10 +716,13 @@
       body.widok-raportow .raport-tabela .suma { min-width: 0; }
 
       /* podział stron: wiersz w całości, nagłówek tygodni/dni powtarzany
-       * na każdej stronie, tytuł nie zostaje osierocony na końcu strony.
-       * tfoot jak zwykła grupa wierszy: bez tego Chromium przy tabeli
-       * na 2+ stronach rysuje wiersz „Obecnych" PO ostatnim wierszu
-       * strony pierwszej (w środku tabeli!) zamiast na końcu całości */
+       * na każdej stronie. tfoot jak zwykła grupa wierszy: bez tego
+       * Chromium przy tabeli na 2+ stronach rysuje wiersz „Obecnych"
+       * PO ostatnim wierszu strony pierwszej (w środku tabeli!)
+       * zamiast na końcu całości. [r78: obie reguły zostały na mocy
+       * eksperymentu — chwilowo je zdejmowano w pogoni za patologią
+       * fragmentacji (2 strony), ale winnym okazał się OSOBNY blok
+       * linii meta przed głowicą, nie te reguły; przywrócone.] */
       body.widok-raportow .raport-tabela tfoot { display: table-row-group; }
       body.widok-raportow .raport-tabela tr { break-inside: avoid; }
       body.widok-raportow .raport-tabela thead { display: table-header-group; }
@@ -721,34 +734,77 @@
        * fragmentacji Chromiuna: 2 strony NIEZALEŻNIE od zoomu (nawet
        * przy 0.88!) — strona 2 dostawała powtórzony nagłówek + „Obecnych". */
 
+      /* r78 (prośba Tomka: „«8.12.2026, 22:55 Dziennik Obecności —
+       * KTS Gliwice» na formatowane do lewej strony «Dziennik
+       * Obecności — KTS Gliwice», timestamp — do prawej"): linia
+       * meta wydruku jako PIERWSZA linia papieru — nazwa aplikacji
+       * DO LEWEJ krawędzi, znacznik czasu wydruku DO PRAWEJ
+       * (wypełniany w dopasujWydruk w app.js tuż przed drukiem).
+       * Mała i cicha — to meta dokumentu; kolory #000/#555 na sztywno
+       * — linia żyje tylko w @media print, więc motyw nocny (jasny
+       * tekst) nie ma do niej dostępu.
+       * Zwykły blok w przepływie (block + floaty + clearfix) — od
+       * r78 wydruk nie używa już zoom (skala CZCIONKI, patrz niżej),
+       * a patologia fragmentacji Chromiuna, która w r78 zjadła
+       * pół dnia debugowania (ostatni wiersz na stronie 2 mimo
+       * ~100 px zapasu), była ZOOM-specyficzna. */
+      body.widok-raportow .naglowek-dokumentu {
+        display: block; overflow: hidden;
+        font-size: .8rem; color: #000 !important; margin: 0 0 4px;
+      }
+      body.widok-raportow .naglowek-dokumentu .nazwa-aplikacji {
+        float: left; font-weight: 600;
+      }
+      body.widok-raportow .naglowek-dokumentu .czas-wydruku {
+        float: right; color: #555;
+      }
+
       /* r76 (prośba Tomka: „wkomponuj do wydruku logo — zgodnie
        * z zasadami estetyki i kompozycji"): głowica wydruku w układzie
-       * papieru firmowego (letterhead) — logo klubu z lewej (14 mm),
+       * papieru firmowego (letterhead) — logo klubu z lewej,
        * tytuł w PIONOWYM środku obok niego, odstęp 4 mm; tytuł
        * odrobinę większy niż na ekranie (1.25rem), by dać proporcje
        * głowicy dokumentu, a nie ekranu. Logo idzie na papier
        * w KOLORZE (tożsamość klubu); na drukarce czarno-białej samo
-       * zejdzie do skali szarości. */
+       * zejdzie do skali szarości.
+       * r78 (prośba Tomka): logo pomniejszone o połowę — było 14 mm,
+       * jest 7 mm wysokości i szerokości („h-50%, x-50%").
+       * r78: głowica wraca do czystego r76 (bez position:relative —
+       * linia meta jest znów zwykłym blokiem NAD głowicą, patrz wyżej). */
       body.widok-raportow .naglowek-wydruku {
         display: flex; align-items: center; gap: 4mm;
         margin: 0 0 8px;
       }
       body.widok-raportow .naglowek-wydruku img {
-        display: block; height: 14mm; width: auto;
+        display: block; height: 7mm; width: 7mm;
       }
       body.widok-raportow .naglowek-wydruku .raport-tytul {
         margin: 0; font-size: 1.25rem;
       }
 
       /* r75: cały raport ZAWSZE na JEDNEJ stronie — dopasujWydruk()
-       * (app.js) mierzy wysokość treści wydruku i ustawia --wydruk-zoom
-       * < 1, gdy się nie mieści (uwaga Tomka: „wydruk ma ciągle dwie
-       * strony — druga strona zawierająca 4 wiersze musi zostać
-       * usunięta z wydruku"). zoom, nie transform: scale — zoom zmienia
-       * ROZKŁAD, więc łamanie stron naprawdę widzi pomniejszoną tabelę
-       * (transform pomniejszałby tylko wizualnie, a paginacja liczyłaby
-       * po starym rozkładzie). Mały raport: zoom = 1 (1:1, bez straty). */
-      body.widok-raportow .raporty-lista { zoom: var(--wydruk-zoom, 1); }
+       * (app.js) mierzy wysokość treści wydruku i pomniejsza, gdy
+       * się nie mieści (uwaga Tomka: „wydruk ma ciągle dwie strony —
+       * druga strona zawierająca 4 wiersze musi zostać usunięta
+       * z wydruku").
+       * r78: SKALA CZCIONKI zamiast ZOOM. zoom (wybór z r75: „zmienia
+       * ROZKŁAD, więc łamanie stron naprawdę widzi pomniejszoną
+       * tabelę") okazał się bombo-odpalaczem patologii fragmentacji
+       * Chromiuna: ostatni wiersz tabeli spadał na stronę 2
+       * NIEMONOTONICZNIE (0.8929 = 2 strony, 0.8956 = 1 strona
+       * na IDENTYCZNEJ treści!), powtarzalnie na świeżej
+       * przeglądarce, losowo w sesji — niezależnie od formy linii
+       * meta w przepływie (osobny blok, flex, caption, wiersz
+       * thead, pudełko absolutne — wszystko próbowane). font-size
+       * skaluje PRAWDZIWY rozkład: paginacja widzi rzeczywiste
+       * wysokości i dzieli strony poprawnie jak przed r75, a zoom
+       * w wydruku nie występuje w ogóle. Skalowana jest TYLKO
+       * tabela (głowica i linia meta mają stały rozmiar);
+       * --wydruk-skala-czcionki ustawia dopasujWydruk() (app.js),
+       * default .74rem = rozmiar naturalny (mały raport: 1:1). */
+      body.widok-raportow .raport-tabela {
+        font-size: var(--wydruk-skala-czcionki, .74rem);
+      }
     }
   </style>
 </head>
@@ -776,7 +832,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.15"></script>
-  <script src="app.js?v=v0.7.15"></script>
+  <script src="config.js?v=v0.7.16"></script>
+  <script src="app.js?v=v0.7.16"></script>
 </body>
 </html>

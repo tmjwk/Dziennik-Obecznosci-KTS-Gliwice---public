@@ -115,11 +115,12 @@
  *     2) „wydruk ma ciągle dwie strony — druga strona zawierająca
  *        4 wiersze musi zostać usunięta z wydruku" — wydruk raportu
  *        ZAWSZE na JEDNEJ stronie A4: dopasujWydruk() mierzy wysokość
- *        treści wydruku i ustawia --wydruk-zoom < 1, gdy się nie
- *        mieści; @media print aplikuje zoom do .raporty-lista (zoom,
- *        nie transform — zoom zmienia rozkład, więc łamanie stron
- *        naprawdę widzi pomniejszoną tabelę). Małe raporty drukują
- *        się 1:1 (zoom = 1, bez straty czytelności).
+ *        treści wydruku i pomniejsza SKALĘ CZCIONKI tabeli, gdy się
+ *        nie mieści [r78: przez zoom — patologia fragmentacji
+ *        Chromiuna, szczegóły przy dopasujWydruk; skala font-size
+ *        zmienia prawdziwy rozkład, więc łamanie stron widzi
+ *        rzeczywiste wysokości]. Małe raporty drukują się 1:1
+ *        (bez straty czytelności).
  *     3) „treści, którą nie wiadomo po co pchasz na drugą stronę,
  *        nie powinno w ogóle być na wydruku" — STOPKA WYDRUKU z r74
  *        (adres strony + „Wydrukowano: dd.mm.rrrr, gg:mm") USUNIĘTA
@@ -158,6 +159,45 @@
  *     3) awaryjnie: budżet wydruku 950 px < ~980 px treści Letter
  *        (279,4 mm − 2×10 mm) — nawet gdyby systemowy „letter"
  *        się przemknął, wydruk NIE rozjedzie się na dwie strony.
+ *     Backend bez zmian (v0.2.15).
+ *
+ * r78 (wydruk + Raporty — cztery zgłoszenia Tomka 8.12.2026):
+ *  1) „w wydruku: «8.12.2026, 22:55 Dziennik Obecności — KTS
+ *     Gliwice» na formatowane do lewej strony «Dziennik Obecności
+ *     — KTS Gliwice», timestamp — formatowany do prawej strony"
+ *     — linia meta wydruku NAD głowicą: nazwa aplikacji DO LEWEJ
+ *     krawędzi, znacznik czasu wydruku DO PRAWEJ (wypełniany
+ *     w dopasujWydruk tuż przed drukiem; format „8.12.2026, 22:55").
+ *     WAŻNE (patologia fragmentacji Chromiuna, szczegóły w komentarzu
+ *     @media print w index.html): linia MUSI być POZA PRZEPŁYWEM
+ *     (position:absolute nad głowicą) — KAŻDA forma w przepływie
+ *     (osobny blok, flex, caption, pierwszy wiersz thead, wspólny
+ *     wrapper) strącała ostatni wiersz tabeli na stronę 2
+ *     NIEMONOTONICZNIE (mimo ~100 px zapasu, nawet przy zoomie
+ *     0.85!). Pudełko absolutne nie uczestniczy w fragmentacji:
+ *     przepływ zostaje [głowica][tabela] jak w r76 i wydruk stabilnie
+ *     na JEDNEJ stronie (zweryfikowane ×3 na świeżej przeglądarce).
+ *     Przy okazji „logo proszę pomniejszyć h-50% obecnej h, x-50%
+ *     obecnego x" — logo wydruku 14 mm → 7 mm (wysokość
+ *     i szerokość; plik bez zmian, 512×512).
+ *  2) „gdy w raportach kliknę w drukuj/pdf nie ma łatwej drogi
+ *     powrotu — istnieje anuluj, ale to może być nieintuicyjne":
+ *     (a) przycisk powrotu mówi wprost „← Obecność" (Raporty
+ *     i Członkowie), (b) po zamknięciu okna drukowania (afterprint
+ *     — druk LUB „Anuluj", oba bezpieczne, nic się nie gubi) toast
+ *     „Jesteś z powrotem w aplikacji…" wskazuje drogę powrotu.
+ *     Systemowy gest/strzałka wstecz działa jak dotąd — tego
+ *     okna strona nie zmieni.
+ *  3) „w widoku raporty przycisk wyboru miesiąc/rok trzeba
+ *     posortować odwrotnie niż jest" — miesiące w selektorze
+ *     OD NAJNOWSZEGO u góry (backend daje rosnąco, stąd
+ *     .slice().reverse() w renderujRaporty).
+ *  4) „przycisk drukuj/pdf nie może być aktywny dopóki dane nie
+ *     zostaną załadowane, bo jego kliknięcie przed załadowaniem
+ *     powoduje otwarcie okna wydruku, które nigdy nie pobierze
+ *     danych, bo nie wie z jakiego okresu" — przycisk NIEAKTYWNY
+ *     podczas ładowania / błędu / braku danych (atrybut disabled
+ *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
  *     Backend bez zmian (v0.2.15).
  *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
@@ -762,7 +802,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.15';
+var WERSJA_UI = 'v0.7.16';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -1019,6 +1059,7 @@ function idzNaDzis() {
  * patrzy już na inny dzień. Snackbar nad stopką (jak .ponow), znika sam. */
 var TIMER_TOASTU = null;
 var TIMER_TOASTU_A4 = null;   // r77: toast-przypomnienie „papier A4" przy wydruku
+var TIMER_TOASTU_POWROT = null;   // r78: toast powrotu z okna drukowania
 function toastPolnoc(dzis) {
   var el = document.getElementById('toast-polnoc');
   if (!el) {
@@ -2566,7 +2607,7 @@ function renderujCzlonkow(app) {
         '<span class="licznik" title="Aktywni członkowie klubu">Członkowie (' + aktywni.length + ')</span>' +
         '<button class="btn-ikona" id="btn-import" title="Wklej listę zawodników (Nazwisko Imię)">' + IKONY.pobierz + '<span class="lbl-tb">Import</span></button>' +
         '<button class="btn-ikona" id="btn-dodaj">' + IKONY.dodaj + '<span class="lbl-tb">Dodaj</span></button>' +
-        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
+        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do listy obecności">' + IKONY.obecnosc + '<span class="lbl-tb">← Obecność</span></button>' +
       '</div>' +
       /* r37: członkowie — szukaj rozwijane tą samą lupą co w Obecności
        * (jednolity wzorzec: drugi wiersz + .otwarty; bez „Obecności"-owej
@@ -3292,31 +3333,45 @@ function nazwaMiesiaca(m) {
 /** r75: wydruk raportu ZAWSZE na jedną stronę A4 (uwaga Tomka: „wydruk
  *  ma ciągle dwie strony — druga strona zawierająca 4 wiersze musi
  *  zostać usunięta z wydruku"). Mierzy wysokość tego, co pójdzie na
- *  papier (tytuł + tabela), i gdy nie mieści się
- *  w obszarze kartki, ustawia --wydruk-zoom < 1; @media print (index.html)
- *  aplikuje go jako zoom do .raporty-lista. zoom (a NIE transform:
- *  scale!) — zoom zmienia ROZKŁAD, więc łamanie stron naprawdę widzi
- *  pomniejszoną tabelę (transform pomniejszałby tylko wizualnie,
- *  a łamanie liczyłoby po starym rozkładzie i papier by się nie
- *  zmienił).
- *  DWIE PUŁAPKI wykryte empirycznie (stąd kształt funkcji):
- *  1. Budżet kartki to NIE teoretyczne 277 mm ≈ 1047 px — realny
- *     silnik wydruku Chromiuna mieści 1039 px (1039 → 1 strona,
- *     1040 → 2 strony). Celujemy w 1032 px (zapas na różnice wersji).
- *  2. zoom NIE skaluje proporcjonalnie: zwęża on UKŁAD WEWNĘTRZNY
- *     (przy zoom z tabela układa się w szerokości 190 mm × z), więc
- *     nazwiska zawijają się bardziej i tabela robi się ~2% WYŻSZA,
- *     zanim zoom pomnoży całość. Dlatego liczymy z ITERACYJNIE:
- *     próbkę mierzymy Z APLIKOWANYM tym samym zoomem (klon + zoom
- *     to dokładnie to, co robi silnik wydruku), a wynik korygujemy,
- *     aż wejdzie w budżet — pomiar sam się naprawia.
+ *  papier (linia meta + głowica + tabela), i gdy się nie mieści,
+ *  POMNIEJSZA SKALĘ CZCIONKI TABELI (--wydruk-skala-czcionki;
+ *  @media print w index.html aplikuje ją do .raport-tabela).
+ *
+ *  r78: SKALA CZCIONKI zamiast ZOOM (decyzja po połowie dnia walki
+ *  z patologią fragmentacji Chromiuna): przy „zoom" na .raporty-lista
+ *  ostatni wiersz tabeli spadał na stronę 2 NIEMONOTONICZNIE —
+ *  na IDENTYCZNEJ treści zoom 0.8929 dawał 2 strony, a 0.8956
+ *  jedną (!), powtarzalnie na świeżej przeglądarce, losowo w sesji;
+ *  żadna forma linii meta w przepływie (osobny blok, flex, caption,
+ *  wiersz thead, pudełko absolutne) ani zdejmowanie reguł r74
+ *  (tr{break-inside:avoid}, tfoot) tego nie unikało. Skala font-size
+ *  zmienia PRAWDZIWY rozkład — paginacja widzi rzeczywiste wysokości
+ *  i dzieli strony poprawnie, a zoom w wydruku nie występuje wcale.
+ *
+ *  Budżet = 950 px (obszar kartki 1047 px, realny silnik ~1039 —
+ *  zapas na różnice wersji/subpiksele). Skalowana jest TYLKO tabela
+ *  (głowica i linia meta mają stały rozmiar); px paddingy komórek
+ *  się nie skalują, dlatego pętla ma 8 obrotów (_ITERACYJNIE_,
+ *  jak dotąd: próbka mierzy się z APLIKOWANĄ skalą, pomiar sam
+ *  się naprawia).
  *  Próbka: klon .raporty-lista o szerokości kartki (190 mm) z ręcznie
  *  powtórzonymi nadpisaniami z @media print (klon żyje w stylach
  *  ekranu). Wołane przed KAŻDYM drukiem: przyciskiem „Drukuj / PDF"
  *  oraz z beforeprint (Ctrl+P / menu przeglądarki). */
 function dopasujWydruk() {
   var lista = document.querySelector('.raporty-lista');
-  if (!lista || !lista.querySelector('.raport-tabela')) return;   // nie w widoku raportów
+  if (!lista) return;   // nie w widoku raportów
+  /* r78: znacznik czasu linii meta wydruku — dokładna chwila druku
+   * (format jak u Tomka: „8.12.2026, 22:55", bez zer wiodących).
+   * Przed testem na tabelę: wypełnia się też dla pustego miesiąca
+   * (głowica jest, .raport-tabela nie). */
+  var czas = document.querySelector('.czas-wydruku');
+  if (czas) {
+    var teraz = new Date();
+    czas.textContent = teraz.getDate() + '.' + (teraz.getMonth() + 1) + '.' + teraz.getFullYear() +
+        ', ' + ('0' + teraz.getHours()).slice(-2) + ':' + ('0' + teraz.getMinutes()).slice(-2);
+  }
+  if (!lista.querySelector('.raport-tabela')) return;   // pusty miesiąc / brak danych — zoom 1:1
   var probka = lista.cloneNode(true);
   /* kontener pomiaru = kartka: 190 mm szerokości, poza ekranem */
   probka.style.cssText += 'position:absolute;left:-9999px;top:0;width:190mm;max-width:none;margin:0;visibility:hidden;';
@@ -3337,31 +3392,62 @@ function dopasujWydruk() {
    * (na ekranie logo jest niewidoczne) */
   var naglowek = probka.querySelector('.naglowek-wydruku');
   if (naglowek) {
+    /* r76: głowica (logo + tytuł) jak na papierze; r78: logo 7 mm
+     * („h-50%, x-50%") + linia meta NAD głowicą (standalone, j.w.) */
     naglowek.style.cssText += 'display:flex;align-items:center;gap:4mm;margin:0 0 8px;';
     var logoP = naglowek.querySelector('img');
-    if (logoP) logoP.style.cssText += 'display:block;height:14mm;width:auto;';
+    if (logoP) logoP.style.cssText += 'display:block;height:7mm;width:7mm;';   // r78: 50% (było 14 mm)
     var tytulP = naglowek.querySelector('.raport-tytul');
     if (tytulP) tytulP.style.cssText += 'margin:0;font-size:1.25rem;';
   }
+  var metaP = probka.querySelector('.naglowek-dokumentu');
+  if (metaP) {
+    /* r78: linia meta — na ekranie display:none, więc powtarzamy
+     * nadpisania z @media print (block + floaty + clearfix) */
+    metaP.style.cssText += 'display:block;overflow:hidden;font-size:.8rem;margin:0 0 4px;';
+    var nazwaP = metaP.querySelector('.nazwa-aplikacji');
+    if (nazwaP) nazwaP.style.cssText += 'float:left;font-weight:600;';
+    var czasP = metaP.querySelector('.czas-wydruku');
+    if (czasP) czasP.style.cssText += 'float:right;color:#555;';
+  }
   document.body.appendChild(probka);
-  /* iteracja: hz = wysokość PO zoomie (razem z dodatkowym zawijaniem);
-   * zaczynamy od 1:1 i schodzimy proporcjonalnie, aż wejdzie w budżet.
-   * Budżet = 950 px: teoretyczny obszar to 1047 px, ale pomiary na
-   * żywym wydruku pokazały, że realny układ wychodzi ~1-2% WYŻEJ niż
-   * próbka (subpiksele + różnice kontekstu fragmentacji) — ~9% zapasu
-   * pochłania to z dużą nadwyżką dla każdego rozmiaru raportu. */
+  /* r78: SKALA CZCIONKI zamiast ZOOM (r75). Patologia fragmentacji
+   * Chromiuna była ZOOM-specyficzna: przy „zoom" na .raporty-lista
+   * ostatni wiersz tabeli spadał na stronę 2 NIEMONOTONICZNIE
+   * (przy tej samej treści 0.8929 = 2 strony, 0.8956 = 1 strona!),
+   * powtarzalnie na świeżej przeglądarce, losowo w sesji — i ŻADNA
+   * forma linii meta w przepływie tego nie unikała. font-size
+   * zmienia PRAWDZIWY rozkład: paginacja widzi rzeczywiste wysokości
+   * i dzieli strony poprawnie (jak przed r75). Skalujemy TYLKO
+   * tabelę (głowica/meta mają stały rozmiar); iteracja proporcjonalna
+   * jak dotąd — px paddingy komórek się nie skalują, dlatego
+   * więcej obrotów pętli. Budżet 950 px (obszar 1047 px) zostaje
+   * jako bezpiecznik na subpiksele. */
   var maxH = 950;
-  var z = 1;
-  for (var n = 0; n < 4; n++) {
-    probka.style.zoom = z >= 0.999 ? '' : String(z);
+  var f = 1;                       // skala czcionki tabeli (1 = .74rem, naturalna)
+  for (var n = 0; n < 8; n++) {
+    tabela.style.fontSize = (0.74 * f) + 'rem';
     var hz = probka.getBoundingClientRect().height;
-    if (hz <= maxH || z < 0.05) break;
-    z = z * maxH / hz;
+    if (hz <= maxH || f < 0.3) break;
+    f = f * maxH / hz;
   }
   document.body.removeChild(probka);
-  document.documentElement.style.setProperty('--wydruk-zoom', z >= 0.999 ? '' : String(z));
+  document.documentElement.style.setProperty('--wydruk-skala-czcionki',
+      f >= 0.999 ? '' : (0.74 * f).toFixed(4) + 'rem');
 }
 window.addEventListener('beforeprint', dopasujWydruk);   // r75: Ctrl+P też dostaje świeży zoom
+
+/* r78 (zgłoszenie Tomka: po „Drukuj / PDF" „nie ma łatwej drogi powrotu
+ * — istnieje anuluj, ale to może być nieintuicyjne"): gdy okno
+ * drukowania się zamyka (druk LUB „Anuluj" — oba bezpieczne, nic
+ * w aplikacji się nie gubi), aplikacja wita z powrotem i wskazuje
+ * drogę do listy obecności. */
+window.addEventListener('afterprint', function () {
+  var a4 = document.getElementById('toast-a4');
+  if (a4) a4.classList.remove('pokaz');   // toast „papier A4" zagrał już swoją rolę
+  if (!document.body.classList.contains('widok-raportow')) return;
+  toastPowrotZDruku();
+});
 
 /** Widok Raporty: topbar (tytuł + wybór miesiąca + Drukuj + powrót),
  *  tabela, stopka. r74: klasa body .widok-raportow włącza styl wydruku
@@ -3376,7 +3462,12 @@ function renderujRaporty(app) {
         '<select id="raport-miesiac" class="raport-miesiac" aria-label="Miesiąc raportu"' +
           (S.raportLaduje ? ' disabled' : '') + '>' +
           (r && r.miesiace && r.miesiace.length
-            ? r.miesiace.map(function (m) {
+            /* r78 (prośba Tomka: „posortować odwrotnie niż jest"):
+             * miesiące OD NAJNOWSZEGO u góry — backend daje rosnąco
+             * (Object.keys().sort()), dotąd lista zaczynała się od
+             * najstarszego; teraz bieżący miesiąc jest pierwszą
+             * opcją, kciuk nie biega na koniec listy. */
+            ? r.miesiace.slice().reverse().map(function (m) {
                 return '<option value="' + esc(m) + '"' + (m === r.miesiac ? ' selected' : '') + '>' + esc(nazwaMiesiaca(m)) + '</option>';
               }).join('')
             : '<option value="">…</option>') +
@@ -3384,9 +3475,15 @@ function renderujRaporty(app) {
         /* r74: Drukuj / PDF — otwiera okno drukowania (w nim „Zapisz jako
          * PDF" daje plik); na telefonie sama ikona (.lbl-tb chowa tekst),
          * jak sąsiad „Obecność". Na papierze topbar i tak znika (@media
-         * print), więc przycisk się NIE wydrukuje. */
-        '<button class="btn-ikona" id="btn-raport-drukuj" title="Wydruk / zapis PDF raportu (A4 pion, czarno-biały)">' + IKONY.drukuj + '<span class="lbl-tb">Drukuj / PDF</span></button>' +
-        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do obecności">' + IKONY.obecnosc + '<span class="lbl-tb">Obecność</span></button>' +
+         * print), więc przycisk się NIE wydrukuje.
+         * r78 (zgłoszenie Tomka): kliknięcie PRZED załadowaniem danych
+         * otwierało okno wydruku, które „nigdy nie pobierze danych,
+         * bo nie wie, z jakiego okresu" — teraz przycisk NIEAKTYWNY,
+         * dopóki raport stoi na ekranie (ładowanie / błąd / brak
+         * danych); drugie zabezpieczenie w obsłudze kliknięcia. */
+        '<button class="btn-ikona" id="btn-raport-drukuj" title="Wydruk / zapis PDF raportu (A4 pion, czarno-biały)"' +
+          (S.raportLaduje || S.raportBlad || !r ? ' disabled' : '') + '>' + IKONY.drukuj + '<span class="lbl-tb">Drukuj / PDF</span></button>' +
+        '<button class="btn-ikona" id="btn-obecnosc" title="Powrót do listy obecności">' + IKONY.obecnosc + '<span class="lbl-tb">← Obecność</span></button>' +
       '</div>' +
     '</div>' +
     '<div class="lista raporty-lista" style="display:block">' +
@@ -3458,7 +3555,14 @@ function raportTabela(r) {
      * obok niego. Na EKRANIE logo niewidoczne (tytuł jak dotąd);
      * ożywa dopiero w @media print (index.html). Ten sam plik
      * co na logowaniu (logo.png — po ?v= wchodzi z cache). */
-    return '<div class="naglowek-wydruku">' +
+    /* r78: linia meta jak w głównym return (j.w.) — pusty miesiąc
+     * też dostaje pierwszą linię papieru; bez tabeli nie ma czego
+     * skalować, wydruk i tak krótki. */
+    return '<div class="naglowek-dokumentu">' +
+        '<span class="nazwa-aplikacji">Dziennik Obecności — KTS Gliwice</span>' +
+        '<span class="czas-wydruku"></span>' +
+      '</div>' +
+      '<div class="naglowek-wydruku">' +
         '<img class="logo-wydruku" src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice">' +
         '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
       '</div>' +
@@ -3510,8 +3614,22 @@ function raportTabela(r) {
       '" title="Tydzień ' + t.nr + '/' + t.rok + ' (dni: ' + t.dni.join(', ') + ')">T' + t.nr + '</th>';
   }).join('');
 
-  /* r76: głowica wydruku (logo + tytuł) — j.w. (kompozycja letterhead) */
-  return '<div class="naglowek-wydruku">' +
+  /* r78 (prośba Tomka: „«8.12.2026, 22:55 Dziennik Obecności — KTS
+   * Gliwice» na formatowane do lewej strony «Dziennik Obecności —
+   * KTS Gliwice», timestamp — do prawej"): linia meta wydruku jako
+   * PIERWSZA linia papieru — nazwa aplikacji DO LEWEJ krawędzi,
+   * znacznik czasu wydruku DO PRAWEJ (wypełniany w dopasujWydruk
+   * tuż przed drukiem; format „8.12.2026, 22:55", bez zer wiodących).
+   * Czysto wydrukowa — na ekranie display:none (index.html).
+   * Może być zwykłym blokiem w przepływie, bo od r78 wydruk nie
+   * używa już zoom (skala CZCIONKI tabeli zamiast niego) — patologia
+   * fragmentacji Chromiuna była zoom-specyficzna (szczegóły
+   * w komentarzu @media print w index.html). */
+  return '<div class="naglowek-dokumentu">' +
+      '<span class="nazwa-aplikacji">Dziennik Obecności — KTS Gliwice</span>' +
+      '<span class="czas-wydruku"></span>' +
+    '</div>' +
+    '<div class="naglowek-wydruku">' +
       '<img class="logo-wydruku" src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice">' +
       '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
     '</div>' +
@@ -3523,6 +3641,10 @@ function raportTabela(r) {
       '<tr>' + komorkiDni + '</tr></thead>' +
       '<tbody>' + (wiersze ||
         '<tr><td class="pusto" colspan="' + (dni.length + 2) + '">Brak osób do pokazania w tym miesiącu.</td></tr>') + '</tbody>' +
+      /* [r78: „Obecnych" WRÓCIŁ do tfoot — epizod z ostatnim wierszem
+       * w tbody (próba ominięcia patologii fragmentacji) okazał się
+       * ślepą uliczką: winnym był OSOBNY blok meta przed głowicą,
+       * nie tfoot; przywrócono układ r74/r77.] */
       '<tfoot><tr><th class="osoba">Obecnych</th>' + komorkiStopki +
         '<td class="suma">' + sumaMiesiaca + '</td></tr></tfoot>' +
     '</table></div>';
@@ -3558,12 +3680,36 @@ function toastFormatA4() {
   TIMER_TOASTU_A4 = setTimeout(function () { el.classList.remove('pokaz'); }, 7000);
 }
 
+/** r78: toast powrotu z okna drukowania („łatwa droga powrotu" —
+ *  zgłoszenie Tomka: „istnieje anuluj, ale to może być nieintuicyjne").
+ *  Pokazuje się po zamknięciu okna drukowania (druk LUB „Anuluj"
+ *  — oba bezpieczne, nic w aplikacji się nie gubi) i wskazuje
+ *  przycisk powrotu do listy obecności. Czysto ekranowy. */
+function toastPowrotZDruku() {
+  var el = document.getElementById('toast-powrot');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast-powrot';
+    el.className = 'toast-info';
+    el.setAttribute('role', 'status');
+    document.body.appendChild(el);
+  }
+  el.style.bottom = '20px';
+  el.textContent = 'Jesteś z powrotem w aplikacji — nic się nie zgubiło. Do listy obecności wraca przycisk „← Obecność”.';
+  el.classList.add('pokaz');
+  if (TIMER_TOASTU_POWROT) clearTimeout(TIMER_TOASTU_POWROT);
+  TIMER_TOASTU_POWROT = setTimeout(function () { el.classList.remove('pokaz'); }, 7000);
+}
+
 /** Słuchacze widoku Raporty (wzorzec podpinzCzlonkow). */
 function podpinzRaporty() {
   var wyb = document.getElementById('raport-miesiac');
   if (wyb) wyb.addEventListener('change', function () { wczytajRaport(this.value); });
   var drukuj = document.getElementById('btn-raport-drukuj');   // r74
   if (drukuj) drukuj.addEventListener('click', function () {
+    /* r78: gdyby klik przyszedł mimo nieaktywnego przycisku (stary
+     * DOM w locie) — nie otwieramy okna drukowania „w próżnię" */
+    if (S.raportLaduje || S.raportBlad || !S.raport) return;
     dopasujWydruk();    // r75: zmieść wydruk na jednej stronie TUŻ przed oknem
     toastFormatA4();    // r77: „papier A4" — Android/system bywa uparty
     window.print();
