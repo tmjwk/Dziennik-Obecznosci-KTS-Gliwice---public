@@ -496,9 +496,6 @@
     /* r76: nagłówek WYDRUKU — logo (tylko papier). Na ekranie logo
      * NIEWIDOCZNE, więc tytuł raportu wygląda dokładnie jak dotąd. */
     .naglowek-wydruku img { display: none; }
-    /* r78: linia meta wydruku (nazwa aplikacji ← | czas →) — czysto
-     * wydrukowa (pierwsza linia papieru), na ekranie NIEWIDOCZNA */
-    .naglowek-dokumentu { display: none; }
     .tabela-otoczka {
       /* 31 wąskich kolumn + nazwisko nie zmieszczą się w 375 px — tabela
        * przewija się W POZIOMIE wewnątrz własnego pojemnika (responsywnie,
@@ -734,30 +731,14 @@
        * fragmentacji Chromiuna: 2 strony NIEZALEŻNIE od zoomu (nawet
        * przy 0.88!) — strona 2 dostawała powtórzony nagłówek + „Obecnych". */
 
-      /* r78 (prośba Tomka: „«8.12.2026, 22:55 Dziennik Obecności —
-       * KTS Gliwice» na formatowane do lewej strony «Dziennik
-       * Obecności — KTS Gliwice», timestamp — do prawej"): linia
-       * meta wydruku jako PIERWSZA linia papieru — nazwa aplikacji
-       * DO LEWEJ krawędzi, znacznik czasu wydruku DO PRAWEJ
-       * (wypełniany w dopasujWydruk w app.js tuż przed drukiem).
-       * Mała i cicha — to meta dokumentu; kolory #000/#555 na sztywno
-       * — linia żyje tylko w @media print, więc motyw nocny (jasny
-       * tekst) nie ma do niej dostępu.
-       * Zwykły blok w przepływie (block + floaty + clearfix) — od
-       * r78 wydruk nie używa już zoom (skala CZCIONKI, patrz niżej),
-       * a patologia fragmentacji Chromiuna, która w r78 zjadła
-       * pół dnia debugowania (ostatni wiersz na stronie 2 mimo
-       * ~100 px zapasu), była ZOOM-specyficzna. */
-      body.widok-raportow .naglowek-dokumentu {
-        display: block; overflow: hidden;
-        font-size: .8rem; color: #000 !important; margin: 0 0 4px;
-      }
-      body.widok-raportow .naglowek-dokumentu .nazwa-aplikacji {
-        float: left; font-weight: 600;
-      }
-      body.widok-raportow .naglowek-dokumentu .czas-wydruku {
-        float: right; color: #555;
-      }
+      /* [r79: reguły linii meta (r78 — nazwa aplikacji DO LEWEJ,
+       * znacznik czasu DO PRAWEJ, pierwsza linia papieru) USUNIĘTE
+       * razem z linią z DOM (app.js): dublowała SYSTEMOWĄ linię
+       * okna drukowania (data + tytuł strony — Chrome drukuje ją
+       * sam i strony nie da się jej zdjąć). Tomek: „nie ma sensu,
+       * aby były dwie linie o praktycznie identycznej treści —
+       * jedną trzeba usunąć". Nazwa aplikacji i czas wydruku
+       * zostają w systemowym nagłówku drukarki.] */
 
       /* r76 (prośba Tomka: „wkomponuj do wydruku logo — zgodnie
        * z zasadami estetyki i kompozycji"): głowica wydruku w układzie
@@ -769,8 +750,8 @@
        * zejdzie do skali szarości.
        * r78 (prośba Tomka): logo pomniejszone o połowę — było 14 mm,
        * jest 7 mm wysokości i szerokości („h-50%, x-50%").
-       * r78: głowica wraca do czystego r76 (bez position:relative —
-       * linia meta jest znów zwykłym blokiem NAD głowicą, patrz wyżej). */
+       * [r79: powrót do czystego r76 — linia meta (r78) usunięta
+       * z wydruku, patrz komentarz wyżej.] */
       body.widok-raportow .naglowek-wydruku {
         display: flex; align-items: center; gap: 4mm;
         margin: 0 0 8px;
@@ -832,7 +813,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.16"></script>
-  <script src="app.js?v=v0.7.16"></script>
+  <script src="config.js?v=v0.7.17"></script>
+  <script src="app.js?v=v0.7.17"></script>
 </body>
 </html>

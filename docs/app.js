@@ -200,6 +200,18 @@
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
  *     Backend bez zmian (v0.2.15).
  *
+ * r79 (linia meta USUNIĘTA z wydruku — zgłoszenie Tomka 9.12.2026:
+ *     „nie ma sensu, aby były dwie linie o praktycznie identycznej
+ *     treści — jedną trzeba usunąć"): linia z r78 (nazwa aplikacji
+ *     lewo + znacznik czasu prawo, pierwsza linia papieru) dublowała
+ *     SYSTEMOWĄ linię okna drukowania — Chrome sam drukuje u góry
+ *     kartki datę + tytuł strony i tego nie da się zdjąć ani
+ *     przeformatować ze strony. Usunięta z DOM (oba returny
+ *     raportTabela), z pomiaru sondy (dopasujWydruk) i z CSS
+ *     (index.html); nazwa aplikacji i czas wydruku zostają
+ *     w nagłówku systemowym drukarki/przeglądarki. Reszta r78
+ *     bez zmian. Backend bez zmian (v0.2.15).
+ *
  * r65 (pięć zagadnień Tomka, 5.12.2026 — trzy zmiany + dwie teorie):
  *  1) WIDOCZNOŚĆ „Edytuj"/„Deaktywuj" (Członkowie, wiersze listy):
  *     zgłoszenie „naprawiłeś widoczność pola obecność, ale nie
@@ -802,7 +814,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.16';
+var WERSJA_UI = 'v0.7.17';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3333,7 +3345,7 @@ function nazwaMiesiaca(m) {
 /** r75: wydruk raportu ZAWSZE na jedną stronę A4 (uwaga Tomka: „wydruk
  *  ma ciągle dwie strony — druga strona zawierająca 4 wiersze musi
  *  zostać usunięta z wydruku"). Mierzy wysokość tego, co pójdzie na
- *  papier (linia meta + głowica + tabela), i gdy się nie mieści,
+ *  papier (głowica + tabela), i gdy się nie mieści,
  *  POMNIEJSZA SKALĘ CZCIONKI TABELI (--wydruk-skala-czcionki;
  *  @media print w index.html aplikuje ją do .raport-tabela).
  *
@@ -3350,7 +3362,7 @@ function nazwaMiesiaca(m) {
  *
  *  Budżet = 950 px (obszar kartki 1047 px, realny silnik ~1039 —
  *  zapas na różnice wersji/subpiksele). Skalowana jest TYLKO tabela
- *  (głowica i linia meta mają stały rozmiar); px paddingy komórek
+ *  (głowica ma stały rozmiar); px paddingy komórek
  *  się nie skalują, dlatego pętla ma 8 obrotów (_ITERACYJNIE_,
  *  jak dotąd: próbka mierzy się z APLIKOWANĄ skalą, pomiar sam
  *  się naprawia).
@@ -3360,18 +3372,7 @@ function nazwaMiesiaca(m) {
  *  oraz z beforeprint (Ctrl+P / menu przeglądarki). */
 function dopasujWydruk() {
   var lista = document.querySelector('.raporty-lista');
-  if (!lista) return;   // nie w widoku raportów
-  /* r78: znacznik czasu linii meta wydruku — dokładna chwila druku
-   * (format jak u Tomka: „8.12.2026, 22:55", bez zer wiodących).
-   * Przed testem na tabelę: wypełnia się też dla pustego miesiąca
-   * (głowica jest, .raport-tabela nie). */
-  var czas = document.querySelector('.czas-wydruku');
-  if (czas) {
-    var teraz = new Date();
-    czas.textContent = teraz.getDate() + '.' + (teraz.getMonth() + 1) + '.' + teraz.getFullYear() +
-        ', ' + ('0' + teraz.getHours()).slice(-2) + ':' + ('0' + teraz.getMinutes()).slice(-2);
-  }
-  if (!lista.querySelector('.raport-tabela')) return;   // pusty miesiąc / brak danych — zoom 1:1
+  if (!lista || !lista.querySelector('.raport-tabela')) return;   // nie w widoku raportów / pusty miesiąc
   var probka = lista.cloneNode(true);
   /* kontener pomiaru = kartka: 190 mm szerokości, poza ekranem */
   probka.style.cssText += 'position:absolute;left:-9999px;top:0;width:190mm;max-width:none;margin:0;visibility:hidden;';
@@ -3399,16 +3400,6 @@ function dopasujWydruk() {
     if (logoP) logoP.style.cssText += 'display:block;height:7mm;width:7mm;';   // r78: 50% (było 14 mm)
     var tytulP = naglowek.querySelector('.raport-tytul');
     if (tytulP) tytulP.style.cssText += 'margin:0;font-size:1.25rem;';
-  }
-  var metaP = probka.querySelector('.naglowek-dokumentu');
-  if (metaP) {
-    /* r78: linia meta — na ekranie display:none, więc powtarzamy
-     * nadpisania z @media print (block + floaty + clearfix) */
-    metaP.style.cssText += 'display:block;overflow:hidden;font-size:.8rem;margin:0 0 4px;';
-    var nazwaP = metaP.querySelector('.nazwa-aplikacji');
-    if (nazwaP) nazwaP.style.cssText += 'float:left;font-weight:600;';
-    var czasP = metaP.querySelector('.czas-wydruku');
-    if (czasP) czasP.style.cssText += 'float:right;color:#555;';
   }
   document.body.appendChild(probka);
   /* r78: SKALA CZCIONKI zamiast ZOOM (r75). Patologia fragmentacji
@@ -3555,14 +3546,7 @@ function raportTabela(r) {
      * obok niego. Na EKRANIE logo niewidoczne (tytuł jak dotąd);
      * ożywa dopiero w @media print (index.html). Ten sam plik
      * co na logowaniu (logo.png — po ?v= wchodzi z cache). */
-    /* r78: linia meta jak w głównym return (j.w.) — pusty miesiąc
-     * też dostaje pierwszą linię papieru; bez tabeli nie ma czego
-     * skalować, wydruk i tak krótki. */
-    return '<div class="naglowek-dokumentu">' +
-        '<span class="nazwa-aplikacji">Dziennik Obecności — KTS Gliwice</span>' +
-        '<span class="czas-wydruku"></span>' +
-      '</div>' +
-      '<div class="naglowek-wydruku">' +
+    return '<div class="naglowek-wydruku">' +
         '<img class="logo-wydruku" src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice">' +
         '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
       '</div>' +
@@ -3614,22 +3598,15 @@ function raportTabela(r) {
       '" title="Tydzień ' + t.nr + '/' + t.rok + ' (dni: ' + t.dni.join(', ') + ')">T' + t.nr + '</th>';
   }).join('');
 
-  /* r78 (prośba Tomka: „«8.12.2026, 22:55 Dziennik Obecności — KTS
-   * Gliwice» na formatowane do lewej strony «Dziennik Obecności —
-   * KTS Gliwice», timestamp — do prawej"): linia meta wydruku jako
-   * PIERWSZA linia papieru — nazwa aplikacji DO LEWEJ krawędzi,
-   * znacznik czasu wydruku DO PRAWEJ (wypełniany w dopasujWydruk
-   * tuż przed drukiem; format „8.12.2026, 22:55", bez zer wiodących).
-   * Czysto wydrukowa — na ekranie display:none (index.html).
-   * Może być zwykłym blokiem w przepływie, bo od r78 wydruk nie
-   * używa już zoom (skala CZCIONKI tabeli zamiast niego) — patologia
-   * fragmentacji Chromiuna była zoom-specyficzna (szczegóły
-   * w komentarzu @media print w index.html). */
-  return '<div class="naglowek-dokumentu">' +
-      '<span class="nazwa-aplikacji">Dziennik Obecności — KTS Gliwice</span>' +
-      '<span class="czas-wydruku"></span>' +
-    '</div>' +
-    '<div class="naglowek-wydruku">' +
+  /* r76: głowica wydruku (logo + tytuł) — j.w. (kompozycja letterhead);
+   * r78: logo 7 mm („h-50%", „x-50%"). [r79: linia meta (nazwa ← |
+   * czas →) USUNIĘTA — dublowała SYSTEMOWĄ linię okna drukowania
+   * (data + tytuł strony); Tomek: „nie ma sensu, aby były dwie linie
+   * o praktycznie identycznej treści — jedną trzeba usunąć".
+   * Systemowej nie da się zdjąć ze strony, więc usunięta została
+   * nasza; znacznik czasu i nazwa zostają w nagłówku systemowym
+   * drukarki/przeglądarki.] */
+  return '<div class="naglowek-wydruku">' +
       '<img class="logo-wydruku" src="logo.png?v=' + WERSJA_UI + '" alt="Logo KTS Gliwice">' +
       '<h2 class="raport-tytul">Obecność — ' + esc(nazwaMiesiaca(r.miesiac)) + '</h2>' +
     '</div>' +
