@@ -200,6 +200,13 @@
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
  *     Backend bez zmian (v0.2.15).
  *
+ * r81 (dokończenie ramy wydruku — zgłoszenie Tomka: „przed kolumną
+ *     sum (ostatnią) brakuje pogrubienia linii pionowej"): klasa
+ *     .przed-suma na ostatnim pokazanym dniu (pas w thead, nagłówek
+ *     dnia, td wierszy i stopki) — po prawej stronie bloku dni
+ *     powstaje pogrubiona linia #666 domykająca ramę, symetryczna
+ *     do granic tygodni z lewej. Ekran i backend bez zmian.
+ *
  * r80 (naprzemienne kolory WYDRUKU — decyzja Tomka po koncepcyjnym
  *     PDF-zie z 4 wariantami: „skłaniam się do wersji W1"): W1 = zebra
  *     WIERSZY (co drugi wiersz osób #f3f3f3 — tło prowadzi oko
@@ -826,7 +833,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.18';
+var WERSJA_UI = 'v0.7.19';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3585,15 +3592,21 @@ function raportTabela(r) {
   var poczatki = {};
   pasy.forEach(function (t) { poczatki[t.dni[0]] = 1; });
 
+  // r81: domknięcie ramy bloku dni — ostatni pokazany dzień; na jego
+  // prawej krawędzi wydruk rysuje pogrubioną linię PRZED kolumną Σ
+  // (klasa .przed-suma, symetryczna do granic tygodni z lewej)
+  var ostatniDzien = dni[dni.length - 1];
+
   var wiersze = osoby.map(function (o) {
     var suma = 0;
     var komorki = '';
     dni.forEach(function (d) {
       var jest = !!(r.dni[String(d)] && r.dni[String(d)].indexOf(o.id) !== -1);
       if (jest) suma++;
+      var klasy = (poczatki[d] ? ' pocz-tydz' : '') + (d === ostatniDzien ? ' przed-suma' : '');
       komorki += jest
-        ? '<td class="jest' + (poczatki[d] ? ' pocz-tydz' : '') + '" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (d < 10 ? '0' + d : d) + '">✓</td>'
-        : '<td' + (poczatki[d] ? ' class="pocz-tydz"' : '') + '></td>';
+        ? '<td class="jest' + klasy + '" title="' + esc(o.imie + ' ' + o.nazwisko) + ' · ' + r.miesiac + '-' + (d < 10 ? '0' + d : d) + '">✓</td>'
+        : '<td' + (klasy ? ' class="' + klasy.trim() + '"' : '') + '></td>';
     });
     return '<tr' + (o.aktywny ? '' : ' class="nieaktywny"') + '>' +
       '<th class="osoba"><b>' + (S.sortowanie === 'nazwisko'
@@ -3603,19 +3616,19 @@ function raportTabela(r) {
   }).join('');
 
   var komorkiDni = dni.map(function (d) {
-    return '<th class="dzien' + (poczatki[d] ? ' pocz-tydz' : '') + '" scope="col">' + d + '</th>';
+    return '<th class="dzien' + (poczatki[d] ? ' pocz-tydz' : '') + (d === ostatniDzien ? ' przed-suma' : '') + '" scope="col">' + d + '</th>';
   }).join('');
   var komorkiStopki = '';
   var sumaMiesiaca = 0;
   dni.forEach(function (d) {
     var ileDnia = (r.dni[String(d)] && r.dni[String(d)].length) || 0;
     sumaMiesiaca += ileDnia;
-    komorkiStopki += '<td class="suma' + (poczatki[d] ? ' pocz-tydz' : '') + '">' + (ileDnia || '') + '</td>';
+    komorkiStopki += '<td class="suma' + (poczatki[d] ? ' pocz-tydz' : '') + (d === ostatniDzien ? ' przed-suma' : '') + '">' + (ileDnia || '') + '</td>';
   });
   /* r80: każdy pas tygodnia też z granicą (spójna linia pionowa
-   * od thead do tfoot) */
-  var pasyTygodni = pasy.map(function (t) {
-    return '<th class="tydzien pocz-tydz" scope="colgroup" colspan="' + t.dni.length +
+   * od thead do tfoot); r81: OSTATNI pas domyka ramę przed Σ */
+  var pasyTygodni = pasy.map(function (t, i) {
+    return '<th class="tydzien pocz-tydz' + (i === pasy.length - 1 ? ' przed-suma' : '') + '" scope="colgroup" colspan="' + t.dni.length +
       '" title="Tydzień ' + t.nr + '/' + t.rok + ' (dni: ' + t.dni.join(', ') + ')">T' + t.nr + '</th>';
   }).join('');
 

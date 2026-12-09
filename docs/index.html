@@ -741,6 +741,15 @@
          * wyraźnie mocniejsza od siatki, nie tylko ciemniejsza */
         border-left: 1.5pt solid #666 !important;
       }
+      /* r81 (zgłoszenie Tomka: „przed kolumną sum (ostatnią) brakuje
+       * pogrubienia linii pionowej"): domknięcie ramy bloku dni —
+       * na PRAWEJ krawędzi ostatniego dnia pogrubiona linia przed
+       * kolumną Σ, ta sama co granice tygodni (1,5pt #666 = 2 px);
+       * klasę .przed-suma przydziela app.js na ostatnim pokazanym
+       * dniu (pas w thead, nagłówek dnia, td wierszy i stopki) */
+      body.widok-raportow .raport-tabela .przed-suma {
+        border-right: 1.5pt solid #666 !important;
+      }
 
       /* podział stron: wiersz w całości, nagłówek tygodni/dni powtarzany
        * na każdej stronie. tfoot jak zwykła grupa wierszy: bez tego
@@ -843,7 +852,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.18"></script>
-  <script src="app.js?v=v0.7.18"></script>
+  <script src="config.js?v=v0.7.19"></script>
+  <script src="app.js?v=v0.7.19"></script>
 </body>
 </html>
