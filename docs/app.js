@@ -200,6 +200,12 @@
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
  *     Backend bez zmian (v0.2.15).
  *
+ * r82 (poziome domknięcie ramy wydruku — zgłoszenie Tomka: „tak samo
+ *     nad «Obecnych» brakuje pogrubienia"): nad wierszem stopki
+ *     „Obecnych" linia 1,5pt #666 (reguła czysto CSS na tfoot tr
+ *     w index.html — tfoot ma jeden wiersz, klasa z app.js zbędna).
+ *     Ekran i backend bez zmian.
+ *
  * r81 (dokończenie ramy wydruku — zgłoszenie Tomka: „przed kolumną
  *     sum (ostatnią) brakuje pogrubienia linii pionowej"): klasa
  *     .przed-suma na ostatnim pokazanym dniu (pas w thead, nagłówek
@@ -833,7 +839,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.19';
+var WERSJA_UI = 'v0.7.20';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie

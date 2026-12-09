@@ -750,6 +750,16 @@
       body.widok-raportow .raport-tabela .przed-suma {
         border-right: 1.5pt solid #666 !important;
       }
+      /* r82 (zgłoszenie Tomka: „tak samo nad «Obecnych» brakuje
+       * pogrubienia"): poziome domknięcie ramy — nad wierszem stopki
+       * „Obecnych" linia 1,5pt #666 (= 2 px, jak granice tygodni
+       * i linia przed Σ); tfoot ma jeden wiersz, więc prosty
+       * selektor bez klasy z app.js. Konflikt w collapse z dolną
+       * kratką ostatniego wiersza osób (1px #999) rozstrzyga
+       * szersza granica */
+      body.widok-raportow .raport-tabela tfoot tr {
+        border-top: 1.5pt solid #666 !important;
+      }
 
       /* podział stron: wiersz w całości, nagłówek tygodni/dni powtarzany
        * na każdej stronie. tfoot jak zwykła grupa wierszy: bez tego
@@ -852,7 +862,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.19"></script>
-  <script src="app.js?v=v0.7.19"></script>
+  <script src="config.js?v=v0.7.20"></script>
+  <script src="app.js?v=v0.7.20"></script>
 </body>
 </html>
