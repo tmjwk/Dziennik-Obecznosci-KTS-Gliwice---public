@@ -45,9 +45,13 @@
       --info: #64748B;        /* funkcjonalny: remis/info */
       /* r83 (W1 po koncepcji r83 — decyzja Tomka): zebra i granice
        * raportu NA EKRANIE; dzień = odpowiedniki wydrukowych
-       * #f3f3f3/#666 dopasowane do palety dnia (koncept: AA) */
+       * #f3f3f3/#666 dopasowane do palety dnia (koncept: AA).
+       * r84 (uwaga Tomka: „pionowe linie podziału za mocne"): granica
+       * rozjaśniona o stopień #64748B→#94A3B8 (slate-400, już w palecie
+       * jako nocne --info) — na podświetlanym ekranie tusz „papierowego"
+       * #64748B był za ciężki; wydruk bez zmian (tam #666 z !important) */
       --raport-zebra: #F1F4F8;
-      --raport-granica: #64748B;
+      --raport-granica: #94A3B8;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; }
@@ -643,9 +647,13 @@
       --info: #94A3B8;        /* stal info */
       /* r83: zebra/granice raportu w NOCY — zebra o stopień jaśniejsza
        * od karty #1B2740, granice rozjaśnione (ciemne by zniknęły);
-       * kontrasty sprawdzone w koncepcji (✓ #4ADE80 na #22304F ≈ 8:1) */
+       * kontrasty sprawdzone w koncepcji (✓ #4ADE80 na #22304F ≈ 8:1).
+       * r84 (uwaga Tomka: „pionowe linie podziału za mocne"): granica
+       * przyciemniona o stopień #9AABC4→#7E8EA7 — jasne słupki na
+       * ciemnym tle świeciły jak neon; w dalszym ciągu wyraźnie
+       * odróżnialna od kratki (border-collapse miksuje ±1/255) */
       --raport-zebra: #22304F;
-      --raport-granica: #9AABC4;
+      --raport-granica: #7E8EA7;
     }
     /* twarde barwy spoza zmiennych (audyt r38) — nocne odpowiedniki: */
     html[data-temat="noc"] .ponow { background: #3A1A1E; }          /* dymek błędu: #FDEAEA → przygaszona czerwień */
@@ -901,7 +909,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.21"></script>
-  <script src="app.js?v=v0.7.21"></script>
+  <script src="config.js?v=v0.7.22"></script>
+  <script src="app.js?v=v0.7.22"></script>
 </body>
 </html>

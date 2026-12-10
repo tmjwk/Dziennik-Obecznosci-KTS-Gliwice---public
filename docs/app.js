@@ -198,6 +198,14 @@
  *     danych, bo nie wie z jakiego okresu" — przycisk NIEAKTYWNY
  *     podczas ładowania / błędu / braku danych (atrybut disabled
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
+ * r84 (miększe granice NA EKRANIE — uwaga Tomka: „te pionowe linie
+ *     podziału są chyba trochę za mocne"): wartość --raport-granica
+ *     o stopień cichsza w obu motywach (dzień #64748B→#94A3B8,
+ *     noc #9AABC4→#7E8EA7), szerokość 2px bez zmian — na podświetlanym
+ *     ekranie „papierowy" kontrast był za ciężki. Wydruk BEZ ZMIAN
+ *     (sztywne #666 z !important w @media print). Czysty CSS.
+ *     Backend bez zmian (v0.2.15).
+ *
  * r83 (zebra i granice NA EKRANIE — W1 z koncepcji r83, decyzja
  *     Tomka: „w1 wygląda jak trzeba"): te same elementy co na
  *     wydruku (zebra wierszy + sticky Osoba, granice tygodni,
@@ -848,7 +856,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.21';
+var WERSJA_UI = 'v0.7.22';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
