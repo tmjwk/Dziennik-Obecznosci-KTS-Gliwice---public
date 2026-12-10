@@ -43,6 +43,11 @@
       --linia: #DBE3EC;       /* 60%: mgiełka — linie/ramki */
       --blad: #DC2626;        /* funkcjonalny: przegrana/błąd */
       --info: #64748B;        /* funkcjonalny: remis/info */
+      /* r83 (W1 po koncepcji r83 — decyzja Tomka): zebra i granice
+       * raportu NA EKRANIE; dzień = odpowiedniki wydrukowych
+       * #f3f3f3/#666 dopasowane do palety dnia (koncept: AA) */
+      --raport-zebra: #F1F4F8;
+      --raport-granica: #64748B;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; }
@@ -525,6 +530,33 @@
     .raport-tabela tr.nieaktywny .osoba b { font-weight: 400; }
     .raport-tabela .suma { font-weight: 700; min-width: 26px; color: var(--szary); }
     .raport-tabela .pusto { padding: 10px; color: var(--szary); }
+    /* ---------- r83 (W1 — decyzja Tomka po koncepcji r83): zebra
+     * i granice NA EKRANIE w kolorach motywu. Te same elementy co
+     * na wydruku (r80-r82), ale kolory przez zmienne
+     * (--raport-zebra/--raport-granica), BEZ !important — reguły
+     * w @media print (niżej) mają !important, więc na papierze
+     * zawsze wygrają sztywne #f3f3f3/#666 (papier nie zna motywów).
+     * Klasa .widok-raportow siedzi na body przez CAŁY widok Raportów
+     * (nie tylko przy drukowaniu — r74), więc scope obejmuje tę
+     * tabelę i nic więcej. Granice 2px: na telefonie tabela leci
+     * w poziomym przewijaniu i cieńsze linie migałyby przy scrollu. */
+    body.widok-raportow .raport-tabela tbody tr:nth-child(even) {
+      background: var(--raport-zebra);
+    }
+    /* sticky kolumna Osoba: w wierszach zebry malowana tym samym
+     * kolorem (tło nieprzezroczyste — inaczej prześwitują dni) */
+    body.widok-raportow .raport-tabela tbody tr:nth-child(even) .osoba {
+      background: var(--raport-zebra);
+    }
+    body.widok-raportow .raport-tabela .pocz-tydz {
+      border-left: 2px solid var(--raport-granica);
+    }
+    body.widok-raportow .raport-tabela .przed-suma {
+      border-right: 2px solid var(--raport-granica);
+    }
+    body.widok-raportow .raport-tabela tfoot tr {
+      border-top: 2px solid var(--raport-granica);
+    }
     /* r74: tu była stopka WYDRUKU (.stopka-wydruku, display:none na
      * ekranie, ożywała w @media print). r75: USUNIĘTA w całości —
      * uwaga Tomka: tej treści nie powinno w ogóle być na wydruku. */
@@ -609,6 +641,11 @@
       --obrys-usun: #F87171;  /* obwódka „jeszcze jedno tapnięcie" — jaśnieje, by nie zginęła w ciemności */
       --blad: #F87171;        /* czerwień funkcjonalna jaśnieje (na ciemnej karcie ~6:1) */
       --info: #94A3B8;        /* stal info */
+      /* r83: zebra/granice raportu w NOCY — zebra o stopień jaśniejsza
+       * od karty #1B2740, granice rozjaśnione (ciemne by zniknęły);
+       * kontrasty sprawdzone w koncepcji (✓ #4ADE80 na #22304F ≈ 8:1) */
+      --raport-zebra: #22304F;
+      --raport-granica: #9AABC4;
     }
     /* twarde barwy spoza zmiennych (audyt r38) — nocne odpowiedniki: */
     html[data-temat="noc"] .ponow { background: #3A1A1E; }          /* dymek błędu: #FDEAEA → przygaszona czerwień */
@@ -723,7 +760,9 @@
        * przydziela app.js — początki tygodni wypadają w różnych
        * miesiącach na różnych dniach, nth-child z CSS by nie
        * wystarczył; pas co tydzień, nie dzień — dzienne migotałyby).
-       * Czysto wydrukowe — na EKRANIE tabela bez zmian. */
+       * r83: na ekranie tabela ma te same elementy w kolorach
+       * motywu (reguły wyżej, bez !important) — poniższe !important
+       * pilnuje, by papier zawsze dostał sztywne #f3f3f3/#666. */
       html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body.widok-raportow .raport-tabela tbody tr:nth-child(even) {
         background: #f3f3f3 !important;
@@ -862,7 +901,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.20"></script>
-  <script src="app.js?v=v0.7.20"></script>
+  <script src="config.js?v=v0.7.21"></script>
+  <script src="app.js?v=v0.7.21"></script>
 </body>
 </html>

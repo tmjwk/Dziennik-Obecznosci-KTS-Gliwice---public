@@ -198,6 +198,15 @@
  *     danych, bo nie wie z jakiego okresu" — przycisk NIEAKTYWNY
  *     podczas ładowania / błędu / braku danych (atrybut disabled
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
+ * r83 (zebra i granice NA EKRANIE — W1 z koncepcji r83, decyzja
+ *     Tomka: „w1 wygląda jak trzeba"): te same elementy co na
+ *     wydruku (zebra wierszy + sticky Osoba, granice tygodni,
+ *     przed Σ, nad „Obecnych") w kolorach motywu przez zmienne
+ *     --raport-zebra/--raport-granica (dzień #F1F4F8/#64748B,
+ *     noc #22304F/#9AABC4). Czysty CSS w index.html — klasy
+ *     .pocz-tydz/.przed-suma już siedziały w DOM od r80/r81
+ *     (render wspólny dla ekranu i wydruku), app.js bez zmian
+ *     logiki. Wydruk BEZ ZMIAN (reguły print z !important).
  *     Backend bez zmian (v0.2.15).
  *
  * r82 (poziome domknięcie ramy wydruku — zgłoszenie Tomka: „tak samo
@@ -839,7 +848,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.20';
+var WERSJA_UI = 'v0.7.21';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
