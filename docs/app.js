@@ -198,6 +198,13 @@
  *     danych, bo nie wie z jakiego okresu" — przycisk NIEAKTYWNY
  *     podczas ładowania / błędu / braku danych (atrybut disabled
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
+ * r85 (kafelek szczuplejszy — uwaga Tomka: „z góry i z dołu obciąć
+ *     część pikseli, (…) na ekranie zmieści się więcej kafelków"):
+ *     padding pionowy kafla 8→4px, min-height 56→46px (z ramką
+ *     = 48px = minimum dotykowe Material); ~8-10px mniej na rząd.
+ *     Czysty CSS w index.html, logika bez zmian. Wydruk bez zmian.
+ *     Backend bez zmian (v0.2.15).
+ *
  * r84 (miększe granice NA EKRANIE — uwaga Tomka: „te pionowe linie
  *     podziału są chyba trochę za mocne"): wartość --raport-granica
  *     o stopień cichsza w obu motywach (dzień #64748B→#94A3B8,
@@ -856,7 +863,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.22';
+var WERSJA_UI = 'v0.7.23';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
