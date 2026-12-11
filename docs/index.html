@@ -126,11 +126,15 @@
     /* r37: data KOMPAKTOWA wszędzie (punkt 3) — mniejsza czcionka i
      * węższy padding niż r27. r52: emoji 📅 przed datą USUNIĘTE.
      * r53: data widoczna jako NASZ tekst (.data-tekst), a prawdziwe
-     * pole date to NIEWIDZIALNA nakładka — patrz niżej. */
-    .btn-data { display: flex; align-items: center; gap: 0; background: rgba(255,255,255,.14); color: var(--akcent-c); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 3px 6px; min-height: 40px; position: relative; }
-    /* r42: przeglądany dzień ≠ dziś — wyraźny pomarańczowy sygnał
-     * (wczorajszy dzień nie może wyglądać jak bieżący) */
-    .btn-data.data-inna { background: rgba(255,107,53,.22); border-color: #FF6B35; }
+     * pole date to NIEWIDZIALNA nakładka — patrz niżej.
+     * r87b (uwaga Tomka: „data nie może być wyświetlana jako przycisk
+     * (user may get confused), a winna być informacją tekstową"):
+     * data = CZYSTY TEKST — bez tła, ramki i zaokrąglenia. Martwa
+     * pastylka wyglądałaby na zepsuty/zablokowany przycisk; kształt
+     * pudełka (min-height, padding) zostaje, więc topbar nie skacze. */
+    .btn-data { display: flex; align-items: center; gap: 0; color: var(--akcent-c); padding: 3px 6px; min-height: 40px; position: relative; }
+    /* r42→r87b: przeglądany dzień ≠ dziś — pomarańczowy TEKST zamiast
+     * tła pastylki (wyraźny sygnał bez udawania kontrolki) */
     .btn-data.data-inna .data-tekst { color: #FFB38A; font-weight: 600; }
     /* r53: WIDOCZNA data = nasz tekst (DD.MM.YYYY); pastylka zwęża
      * się do szerokości tekstu — nic nie zabiera miejsca */
@@ -140,15 +144,17 @@
      * kalendarza rysuje się WEWNĄTRZ pola, więc wraz z nim jest
      * niewidzialna w KAŻDEJ przeglądarce — reguła ::-webkit-calendar-
      * picker-indicator z r52 działała tylko w Chromium/Safari (Firefox
-     * jej nie zna — ikonka została, zrzut Tomka). Wskaźnik celowo
-     * NIE jest display:none: jest niewidzialny, ale KLIKALNY, więc
-     * na desktopie klik w prawą stronę pastylki wciąż otwiera
-     * kalendarz; tap w pastylkę na telefonie otwiera go jak dotąd. */
+     * jej nie zna — ikonka została, zrzut Tomka). Do r87 wskaźnik
+     * celowo NIE był display:none: był niewidzialny, ale KLIKALNY
+     * (otwierał kalendarz). r87: pole jest DISABLED — nakładka
+     * zostaje (niewidzialna jak dotąd), ale nie przyjmuje klików. */
+    /* r87 (decyzja Tomka: „wyłącz ten przycisk"): pole #data disabled —
+     * kursor domyślny, pastylka nie wygląda na klikalną */
     input[type="date"].data-input {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       opacity: 0; background: transparent; border: none;
       padding: 0; margin: 0; font: inherit;
-      color-scheme: dark; cursor: pointer;
+      color-scheme: dark; cursor: default;
     }
     @media (min-width: 1024px) {
       .btn-data { padding: 4px 8px; }
@@ -915,7 +921,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.23"></script>
-  <script src="app.js?v=v0.7.23"></script>
+  <script src="config.js?v=v0.7.24"></script>
+  <script src="app.js?v=v0.7.24"></script>
 </body>
 </html>

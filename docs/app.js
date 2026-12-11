@@ -198,6 +198,14 @@
  *     danych, bo nie wie z jakiego okresu" — przycisk NIEAKTYWNY
  *     podczas ładowania / błędu / braku danych (atrybut disabled
  *     w renderujRaporty + drugi guard w obsłudze kliknięcia).
+ * r87 (decyzja Tomka: „wyłącz ten przycisk" — wystarczy, że przycisk nie
+ *     jest aktywny, BEZ zmieniania reszty kodu): pole #data DISABLED —
+ *     tap/klik nie otwiera kalendarza, daty nie da się wybrać ręcznie
+ *     (rejestracja tylko na dziś; jedyna droga na dzień ≠ dziś to
+ *     naturalna północ, r43). Listener #data i S.dataRecznie zostają
+ *     (martwe z UI). Przepisane tylko trzy teksty, które kłamałyby
+ *     (tooltip pastylki, toastPolnoc, banerDnia). Czysty frontend.
+ *
  * r85 (kafelek szczuplejszy — uwaga Tomka: „z góry i z dołu obciąć
  *     część pikseli, (…) na ekranie zmieści się więcej kafelków"):
  *     padding pionowy kafla 8→4px, min-height 56→46px (z ramką
@@ -863,7 +871,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.23';
+var WERSJA_UI = 'v0.7.24';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -1096,13 +1104,14 @@ function banerSerwera() {
  * wczorajszym dniu (wrocNaDzisiejszyDzien zostawił mu go z szacunku
  * dla aktywnej pracy). Mówimy wprost, POD JAKĄ DATĄ lecą zapisy, i
  * dajemy jeden klik na dziś. Ręczny wybór daty ma swój znak (pomarańczowe
- * pole, r42) — tego banera nie potrzebuje. */
+ * pole, r42) — tego banera nie potrzebuje. r87: ręcznego wyboru już nie
+ * ma (pole disabled) — baner to jedyny widok dnia ≠ dziś. */
 function banerDnia() {
   if (!S.stan || S.dataRecznie || S.data === lokalnaData(new Date())) return '';
   return '<div class="baner-aktualizacji baner-dnia" id="baner-dnia">' +
     '<span><b>Kalendarz: ' + formatujDate(lokalnaData(new Date())) +
     ' · lista: ' + formatujDate(S.data) + '</b> — minęła północ, zapisy trafiają na ' +
-    formatujDate(S.data) + ' (dzień z pola daty).</span>' +
+    formatujDate(S.data) + ' (dzień z otwarcia listy).</span>' +
     '<button onclick="idzNaDzis()">Przejdź na dziś</button>' +
     '</div>';
 }
@@ -1134,7 +1143,7 @@ function toastPolnoc(dzis) {
    * po prostu przy dolnej krawędzi ekranu, stały odstęp */
   el.style.bottom = '20px';
   el.textContent = 'Przeszła północ — lista pokazuje dziś (' +
-    formatujDate(dzis) + '). Wczorajsze zapisy wybierzesz w polu daty.';
+    formatujDate(dzis) + '). Wczorajsze zapisy zostały pod wczorajszą datą.';
   el.classList.add('pokaz');
   if (TIMER_TOASTU) clearTimeout(TIMER_TOASTU);
   TIMER_TOASTU = setTimeout(function () { el.classList.remove('pokaz'); }, 9000);
@@ -1520,7 +1529,7 @@ function renderuj() {
          * Do r42 wyglądało identycznie jak bieżący dzień — główny powód,
          * dla którego wczorajsze obecności myliły się z dzisiejszymi. */
         '<span class="btn-data' + (S.data === lokalnaData(new Date()) ? '' : ' data-inna') + '"' +
-          (S.data === lokalnaData(new Date()) ? '' : ' title="Przeglądasz inny dzień niż dzisiaj — dotknij, by wrócić na dziś"') +
+          (S.data === lokalnaData(new Date()) ? '' : ' title="Przeglądasz inny dzień niż dzisiaj — zapisy trafiają pod tę datę. Przycisk „Przejdź na dziś" pod paskiem wraca na dziś"') +
           /* r52 (prośba Tomka: „usuń ikonkę kalendarza na początku
            * i na końcu"): 1) emoji 📅 PRZED polem daty usunięte z markupu;
            * 2) systemowa ikonka kalendarza WEWNĄTRZ pola date ukryta
@@ -1547,7 +1556,10 @@ function renderuj() {
            * tekstu — ikonka nie zabiera miejsca. Zmiana daty: pole
            * „change" → S.data → renderuj() → świeży .data-tekst. */
           '><span class="data-tekst" aria-hidden="true">' + esc(formatujDate(S.data)) + '</span>' +
-          '<input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '" aria-label="Data zajęć (przeglądany dzień)"></span>' +
+          /* r87 (decyzja Tomka: „wyłącz ten przycisk"): pole #data
+           * DISABLED — nakładka zostaje (ukrywa ikonę systemową, r53),
+           * ale nie przyjmuje klików, więc kalendarz się nie otwiera. */
+          '<input type="date" class="data-input" id="data" value="' + S.data + '" max="' + lokalnaData(new Date()) + '" disabled aria-label="Data zajęć (przeglądany dzień)"></span>' +
         '<button class="btn-ikona btn-sort-mobilny" id="btn-sort-k" title="Sortowanie: imię ⇄ nazwisko">' + IKONY.sort + '<span class="lbl-tb">' +
           (S.sortowanie === 'nazwisko' ? 'Nazwisko' : 'Imię') + '</span></button>' +
         '<button class="btn-ikona btn-szukaj-mobilny" id="btn-szukaj" title="Szukaj">' + IKONY.szukaj + '</button>' +
