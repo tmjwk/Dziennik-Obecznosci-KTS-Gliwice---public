@@ -287,9 +287,31 @@
       display: block; overflow-wrap: anywhere;
       hyphens: auto; -webkit-hyphens: auto;
     }
+    /* r90 (prośba Tomka: „przy sortowaniu wg nazwisk — nazwisko ma większy
+     * font niż imię? i vice versa"): hierarchia podąża za KLUCZEM sortowania.
+     * Wiersz1 (b) to zawsze klucz (renderujLista zamienia linie razem
+     * ze zmianą sortowania), więc on dostaje rozmiar i wagę (b = 700),
+     * wiersz2 (span) schodzi do roli uzupełnienia. Suma linii:
+     * 20,8 + 16,8 + 8px paddingu = 45,6px — kafel nadal mieści 46px.
+     * To NIE rusza szerokości siatki: dopasujTekstKafli liczy minimum
+     * kolumny od fizycznej szerokości tekstu przy podłodze 11,5px, a ta
+     * jest niezależna od rozmiaru bazowego (pomiar r90). W najwęższych
+     * kolumnach klucz może spaść do ~12px — wtedy hierarchię niesie
+     * pogrubienie. */
+    .kafel .nazwa b { font-size: 1.04rem; }
+    .kafel .nazwa > span { font-size: .84rem; }
     /* pomiar szerokości naturalnej słowa (dopasujTekstKafli): przez moment
-     * bez zawijania, żeby odczytać, ile tekstu naprawdę potrzebuje */
-    .lista.pomiar .kafel .nazwa b, .lista.pomiar .kafel .nazwa span { white-space: nowrap; }
+     * bez zawijania, żeby odczytać, ile tekstu naprawdę potrzebuje.
+     * r90: inline-block KONIECZNY — scrollWidth bloku zwraca szerokość
+     * KAFLA (kolumny), nie tekstu, więc krótkie nazwiska „mierzyły się"
+     * jak najszersze i --kafel-min liczył się od szerokości kolumny, nie
+     * od nazwiska: siatka BLOKOWAŁA SIĘ na bieżącej liczbie kolumn (skład
+     * z nazwiskami ≤12 znaków trwał w 3 kolumnach na 390px, choć realnie
+     * mieści 4 — pomiar r90 na prawdziwym składzie). Shrink-to-fit
+     * inline-block = prawdziwa szerokość tekstu. */
+    .lista.pomiar .kafel .nazwa b, .lista.pomiar .kafel .nazwa span {
+      white-space: nowrap; display: inline-block;
+    }
 
     /* ---------- r40: STANY KAFLA — wypełnienie niesie stan ----------
      *  biały         nieobecny, nic nie czeka          (prawda arkusza)
@@ -937,7 +959,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.26"></script>
-  <script src="app.js?v=v0.7.26"></script>
+  <script src="config.js?v=v0.7.27"></script>
+  <script src="app.js?v=v0.7.27"></script>
 </body>
 </html>

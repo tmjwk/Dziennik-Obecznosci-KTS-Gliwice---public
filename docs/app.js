@@ -871,7 +871,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.26';
+var WERSJA_UI = 'v0.7.27';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3305,7 +3305,10 @@ function dopasujTekstKafli() {
   for (i = 0; i < linie.length; i++) linie[i].style.fontSize = '';
   lista.classList.add('pomiar');
   for (i = 0; i < linie.length; i++) {
-    pomiary.push({ el: linie[i], naturalna: linie[i].scrollWidth, ogniwa: 0 });
+    /* r90: każda linia ma WŁASNY rozmiar bazowy (b = klucz sortowania
+     * 1,04rem, span = 0,84rem) — zapisujemy go per linia. */
+    pomiary.push({ el: linie[i], naturalna: linie[i].scrollWidth,
+                   px: parseFloat(getComputedStyle(linie[i]).fontSize), ogniwa: 0 });
   }
   /* r88: podwójne nazwiska („Zawadzka-Michalska") — łamią się PO MYŚLNIKU,
    * więc to ogniwo, nie cały wyraz, decyduje o szerokości. Szerokość
@@ -3340,22 +3343,34 @@ function dopasujTekstKafli() {
    * ich widełki ścina górny klamp. Skład się zmienia (nowy zawodnik,
    * filtr grupy) → siatka przelicza się sama — to celowe: każdy widok
    * (grupa, wyszukiwanie) dostaje najgęstszy bezpieczny rząd. */
-  var bazowa = linie.length ? parseFloat(getComputedStyle(linie[0]).fontSize) : 15.2;
-  var najszerszy = 0;
+  var najwiecej = 0;
   for (i = 0; i < pomiary.length; i++) {
     p = pomiary[i];
-    var skuteczna = p.ogniwa || p.naturalna;
-    if (skuteczna > najszerszy) najszerszy = skuteczna;
+    /* r90: potrzebną szerokość liczymy PER LINIA (każda ma inny bazowy
+     * rozmiar): ile pikseli zajęłaby przy podłodze czytelności. Wynik jest
+     * NIEZALEŻNY od bazy — nazwisko potrzebuje tyle samo px przy 11,5px,
+     * czy bazą jest 15,2, czy 16,6 — więc podział linii na rozmiary NIE
+     * rusza szerokości siatki; pilnujemy tylko, by wymiar wziąć od tej
+     * linii, która naprawdę jest najszersza (r89 brało jedną bazową
+     * dla wszystkich). */
+    var potrzebna = (p.ogniwa || p.naturalna) * MIN_CZCIONKA_KAFLA / p.px;
+    if (potrzebna > najwiecej) najwiecej = potrzebna;
   }
-  var minKolumny = Math.max(80, Math.min(94, najszerszy * MIN_CZCIONKA_KAFLA / bazowa + 12));
+  var minKolumny = Math.max(80, Math.min(94, najwiecej + 12));
   lista.style.setProperty('--kafel-min', minKolumny + 'px');
   void lista.offsetWidth;   // siatka musi się przełożyć, ZANIM czytamy nowe szerokości
 
   for (i = 0; i < pomiary.length; i++) {
     p = pomiary[i];
     p.dostepna = p.el.clientWidth;   // świeża, po przeliczeniu --kafel-min
-    if (p.naturalna <= p.dostepna) continue;
-    var px = bazowa;
+    /* r90: RÓWNOŚĆ też musi iść w ścieżkę kurczenia — scrollWidth i
+     * clientWidth są zaokrąglane do całych pikseli, więc naturalna ==
+     * dostepna bywa złudą (realnie tekst wystaje o ułamek px → łamanie
+     * w środku słowa; pomiar na prawdziwym składzie: „Kędzlerawski"
+     * i „Bartoszewicz" na 390px). Kurczymy z tym samym 1px zapasu,
+     * którego używa formuła poniżej. */
+    if (p.naturalna <= p.dostepna - 1) continue;
+    var px = p.px;   // r90: bazowy rozmiar TEJ linii
     /* r88 (uwaga Tomka: „podwójne nazwiska powinny być w kafelkach
      * z trzema wierszami"): „Zawadzka-Michalska" NIE ściskamy do 11,5px,
      * żeby upchnąć ją w jednym wierszu — łamie się po myślniku, kafel
