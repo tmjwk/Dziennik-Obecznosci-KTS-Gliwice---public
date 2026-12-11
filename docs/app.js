@@ -871,7 +871,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.24';
+var WERSJA_UI = 'v0.7.25';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3259,8 +3259,8 @@ function podpinzKafelki() {
 }
 
 /* ------------------------------------------------ r40: dopasowanie tekstu kafla
- * Kolumna ma 108–116 px, więc słowo dłuższe niż ~12 znaków nie mieści się
- * w wierszu i łamałoby się w środku z sierotą („Lewandowsk" + „a").
+ * Kolumna ma 95–116 px (r88), więc słowo dłuższe niż ~12 znaków nie mieści
+ * się w wierszu i łamałoby się w środku z sierotą („Lewandowsk" + „a").
  * Dlatego po narysowaniu kafli każdą linię, która się nie mieści,
  * zmniejszamy dokładnie tyle, żeby się zmieściła — ale nie poniżej
  * MIN_CZCIONKA_KAFLA (czytelność). Tylko skrajnie długie nazwiska łamią
@@ -3269,8 +3269,12 @@ function podpinzKafelki() {
  * na liście) — jeden odczyt dla wszystkich linii, bez migotania: klasa
  * schodzi, zanim przeglądarka narysuje klatkę. Wywoływane po narysowaniu
  * listy i po zmianie szerokości okna (obrót telefonu) — dlatego na starcie
- * zerujemy własne rozmiary, żeby liczyć zawsze od stanu wyjściowego. */
-var MIN_CZCIONKA_KAFLA = 12;
+ * zerujemy własne rozmiary, żeby liczyć zawsze od stanu wyjściowego.
+ * r88: podłoga 12→11,5px — kolumny chudną do 95px (7. kolumna na
+ * desktopie, 4. na telefonie ≥410px), a 11,5px to wciąż czytelny
+ * rozmiar, który ratuje szerokie 13-znakowe nazwiska („Błaszczykowska"
+ * = 111px naturalnie) przed łamaniem w środku słowa (pomiar r88). */
+var MIN_CZCIONKA_KAFLA = 11.5;
 
 /* r40: dymek błędu (.ponow) jest przyklejony do dołu ekranu — widać go
  * od razu (dotąd stał w flow na końcu listy, czyli poza ekranem), ale
@@ -3305,6 +3309,29 @@ function dopasujTekstKafli() {
     p = pomiary[i];
     if (p.naturalna <= p.dostepna) continue;
     var px = parseFloat(getComputedStyle(p.el).fontSize);
+    /* r88 (uwaga Tomka: „podwójne nazwiska powinny być w kafelkach
+     * z trzema wierszami"): „Zawadzka-Michalska" NIE ściskamy do 12px,
+     * żeby upchnąć ją w jednym wierszu — łamie się po myślniku, kafel
+     * rośnie do 3 wierszy, ale obie części lecą PEŁNĄ czcionką (czy-
+     * telność > zwartość). Kurczymy rozmiar tylko, gdy samo ogniwo
+     * (np. „Konstantynowicz-") jest szersze od kafla — i to od naj-
+     * dłuższego ogniwa, nie od całego wyrazu, żeby nie łamać w słowie. */
+    var tekst = p.el.textContent;
+    if (tekst.indexOf('-') !== -1) {
+      var najszersze = 0, czesci = tekst.split('-');
+      lista.classList.add('pomiar');
+      for (var j = 0; j < czesci.length; j++) {
+        if (!czesci[j]) continue;
+        p.el.textContent = czesci[j] + (j < czesci.length - 1 ? '-' : '');
+        if (p.el.scrollWidth > najszersze) najszersze = p.el.scrollWidth;
+      }
+      p.el.textContent = tekst;   // przywracamy — dopiero potem zdejmujemy pomiar
+      lista.classList.remove('pomiar');
+      if (najszersze <= p.dostepna) continue; // łamie się po myślniku, pełna czcionka
+      var doceloweOgniwo = Math.floor(px * (p.dostepna - 1) / najszersze * 10) / 10;
+      if (doceloweOgniwo >= MIN_CZCIONKA_KAFLA) p.el.style.fontSize = doceloweOgniwo + 'px';
+      continue;
+    }
     // 1 px zapasu: scrollWidth jest zaokrąglany do całego piksela
     var docelowy = Math.floor(px * (p.dostepna - 1) / p.naturalna * 10) / 10;
     if (docelowy >= MIN_CZCIONKA_KAFLA) p.el.style.fontSize = docelowy + 'px';

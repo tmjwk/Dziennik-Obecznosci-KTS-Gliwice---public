@@ -241,7 +241,16 @@
      * app.js powiększa odstęp listy (patrz .ponow) */
     .lista {
       padding: 4px 8px 12px; max-width: 720px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+      /* r88 (uwaga Tomka: „nawet przy najdłuższych nazwiskach można odjąć
+       * parę pikseli od prawej"): kafelki siedzą w SIATCE JEDNOLITEJ, więc
+       * pojedynczego kafla nie da się ściąć — luz bierzemy całym skokiem
+       * kolumny: minimum 108→94px daje telefonowi ≥410px czwarty kafel
+       * w rzędzie (iPhone 414/430: 4 zamiast 3), tabletowi i desktopowi
+       * siódmy (było 6); 360–390 px dalej 3, SE 320 zyskuje trzeci (były 2).
+       * Granica bezpieczeństwa: 13-znakowe nazwiska trzymają się ≥12,2px
+       * (podłoga czytelności 12px) — nic nie łamie się w środku słowa
+       * (pomiar r88, patrz scripts/r88_pomiar3.py) */
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
       gap: 6px; align-items: stretch;
     }
     .kafel {
@@ -253,8 +262,11 @@
        * min-height 56→46px — 46 + 2px ramki = 48px, czyli wciąż
        * minimum dotykowe Material (44px Apple); dwuliniowe nazwy
        * naturalnie rozpychają kafel do ~50px, więc na ekranie zysk
-       * to ~8-10px na każdy rząd kafelków */
-      padding: 4px 6px; min-height: 46px; min-width: 0;
+       * to ~8-10px na każdy rząd kafelków.
+       * r88 (kontynuacja: kolumna chudsła do 94px): bok 6→4px — kafel
+       * oddaje te 4px tekstu, dzięki czemu 13-znakowe nazwiska przy
+       * 7 kolumnach łapią się na ≥12,2px bez łamania w słowie. */
+      padding: 4px; min-height: 46px; min-width: 0;
       /* r61: touch-callout blokuje systemowy dymek iOS (kopiuj/podgląd)
        * przy naszym długim przytrzymaniu kafla — bez tego iPhone rysowałby
        * callout zamiast/nad modalem edycji; user-select (od r40) trzyma
@@ -921,7 +933,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.24"></script>
-  <script src="app.js?v=v0.7.24"></script>
+  <script src="config.js?v=v0.7.25"></script>
+  <script src="app.js?v=v0.7.25"></script>
 </body>
 </html>
