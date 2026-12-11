@@ -871,7 +871,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.25';
+var WERSJA_UI = 'v0.7.26';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -3273,7 +3273,10 @@ function podpinzKafelki() {
  * r88: podłoga 12→11,5px — kolumny chudną do 95px (7. kolumna na
  * desktopie, 4. na telefonie ≥410px), a 11,5px to wciąż czytelny
  * rozmiar, który ratuje szerokie 13-znakowe nazwiska („Błaszczykowska"
- * = 111px naturalnie) przed łamaniem w środku słowa (pomiar r88). */
+ * = 111px naturalnie) przed łamaniem w środku słowa (pomiar r88).
+ * r89: podłoga jest też JEDYNYM parametrem siatki — szerokość kolumny
+ * liczona od najszerszej linii składu (klamp 80–94px, patrz niżej),
+ * więc „Lewandowsk" + sierota zdarza się tylko nazwiskom-potworom. */
 var MIN_CZCIONKA_KAFLA = 11.5;
 
 /* r40: dymek błędu (.ponow) jest przyklejony do dołu ekranu — widać go
@@ -3302,33 +3305,67 @@ function dopasujTekstKafli() {
   for (i = 0; i < linie.length; i++) linie[i].style.fontSize = '';
   lista.classList.add('pomiar');
   for (i = 0; i < linie.length; i++) {
-    pomiary.push({ el: linie[i], naturalna: linie[i].scrollWidth, dostepna: linie[i].clientWidth });
+    pomiary.push({ el: linie[i], naturalna: linie[i].scrollWidth, ogniwa: 0 });
   }
-  lista.classList.remove('pomiar');
+  /* r88: podwójne nazwiska („Zawadzka-Michalska") — łamią się PO MYŚLNIKU,
+   * więc to ogniwo, nie cały wyraz, decyduje o szerokości. Szerokość
+   * najdłuższego ogniwa mierzymy w tej samej fazie pomiarowej (synchronicznie,
+   * textContent przywracany zanim zdejdzie .pomiar — bez repaintu). */
   for (i = 0; i < pomiary.length; i++) {
     p = pomiary[i];
+    var tekst = p.el.textContent;
+    if (tekst.indexOf('-') === -1) continue;
+    var najszersze = 0, czesci = tekst.split('-');
+    for (var j = 0; j < czesci.length; j++) {
+      if (!czesci[j]) continue;
+      p.el.textContent = czesci[j] + (j < czesci.length - 1 ? '-' : '');
+      if (p.el.scrollWidth > najszersze) najszersze = p.el.scrollWidth;
+    }
+    p.el.textContent = tekst;
+    p.ogniwa = najszersze;
+  }
+  lista.classList.remove('pomiar');
+
+  /* r89 (uwaga Tomka: „w 0.7.25 nie widzę tego zwężenia" — telefon ≤409px
+   * nie zmienia nic, bo 4. kolumna przy stałych 94px wymaga ≥410px):
+   * minimum kolumny jest LICZONE POD SKŁAD, nie pod najgorsze hipotetyczne
+   * nazwisko. Najszersza linia, która MUSI się zmieścić w jednym wierszu
+   * (podwójne liczone najdłuższym ogniwem), wyznacza --kafel-min tak,
+   * żeby schodzi do podłogi czytelności (MIN_CZCIONKA_KAFLA), nigdy
+   * pod nią. Klamp [80, 94]: 80px = najwęższa sensowna kolumna (krótkie
+   * nazwiska → 4. kolumna na każdym telefonie, 8. na desktopie), 94px =
+   * zachowanie r88 dla składów z szerokim 13-znakowym nazwiskiem — więc
+   * adaptacja NIGDY nie daje mniej kolumn niż r88. Potwory (19 znaków)
+   * nie sterują siatką: i tak łamią się w bazowej czcionce (r40), więc
+   * ich widełki ścina górny klamp. Skład się zmienia (nowy zawodnik,
+   * filtr grupy) → siatka przelicza się sama — to celowe: każdy widok
+   * (grupa, wyszukiwanie) dostaje najgęstszy bezpieczny rząd. */
+  var bazowa = linie.length ? parseFloat(getComputedStyle(linie[0]).fontSize) : 15.2;
+  var najszerszy = 0;
+  for (i = 0; i < pomiary.length; i++) {
+    p = pomiary[i];
+    var skuteczna = p.ogniwa || p.naturalna;
+    if (skuteczna > najszerszy) najszerszy = skuteczna;
+  }
+  var minKolumny = Math.max(80, Math.min(94, najszerszy * MIN_CZCIONKA_KAFLA / bazowa + 12));
+  lista.style.setProperty('--kafel-min', minKolumny + 'px');
+  void lista.offsetWidth;   // siatka musi się przełożyć, ZANIM czytamy nowe szerokości
+
+  for (i = 0; i < pomiary.length; i++) {
+    p = pomiary[i];
+    p.dostepna = p.el.clientWidth;   // świeża, po przeliczeniu --kafel-min
     if (p.naturalna <= p.dostepna) continue;
-    var px = parseFloat(getComputedStyle(p.el).fontSize);
+    var px = bazowa;
     /* r88 (uwaga Tomka: „podwójne nazwiska powinny być w kafelkach
-     * z trzema wierszami"): „Zawadzka-Michalska" NIE ściskamy do 12px,
+     * z trzema wierszami"): „Zawadzka-Michalska" NIE ściskamy do 11,5px,
      * żeby upchnąć ją w jednym wierszu — łamie się po myślniku, kafel
      * rośnie do 3 wierszy, ale obie części lecą PEŁNĄ czcionką (czy-
      * telność > zwartość). Kurczymy rozmiar tylko, gdy samo ogniwo
      * (np. „Konstantynowicz-") jest szersze od kafla — i to od naj-
      * dłuższego ogniwa, nie od całego wyrazu, żeby nie łamać w słowie. */
-    var tekst = p.el.textContent;
-    if (tekst.indexOf('-') !== -1) {
-      var najszersze = 0, czesci = tekst.split('-');
-      lista.classList.add('pomiar');
-      for (var j = 0; j < czesci.length; j++) {
-        if (!czesci[j]) continue;
-        p.el.textContent = czesci[j] + (j < czesci.length - 1 ? '-' : '');
-        if (p.el.scrollWidth > najszersze) najszersze = p.el.scrollWidth;
-      }
-      p.el.textContent = tekst;   // przywracamy — dopiero potem zdejmujemy pomiar
-      lista.classList.remove('pomiar');
-      if (najszersze <= p.dostepna) continue; // łamie się po myślniku, pełna czcionka
-      var doceloweOgniwo = Math.floor(px * (p.dostepna - 1) / najszersze * 10) / 10;
+    if (p.ogniwa) {
+      if (p.ogniwa <= p.dostepna) continue; // łamie się po myślniku, pełna czcionka
+      var doceloweOgniwo = Math.floor(px * (p.dostepna - 1) / p.ogniwa * 10) / 10;
       if (doceloweOgniwo >= MIN_CZCIONKA_KAFLA) p.el.style.fontSize = doceloweOgniwo + 'px';
       continue;
     }

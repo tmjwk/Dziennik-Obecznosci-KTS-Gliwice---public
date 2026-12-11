@@ -244,13 +244,17 @@
       /* r88 (uwaga Tomka: „nawet przy najdłuższych nazwiskach można odjąć
        * parę pikseli od prawej"): kafelki siedzą w SIATCE JEDNOLITEJ, więc
        * pojedynczego kafla nie da się ściąć — luz bierzemy całym skokiem
-       * kolumny: minimum 108→94px daje telefonowi ≥410px czwarty kafel
-       * w rzędzie (iPhone 414/430: 4 zamiast 3), tabletowi i desktopowi
-       * siódmy (było 6); 360–390 px dalej 3, SE 320 zyskuje trzeci (były 2).
-       * Granica bezpieczeństwa: 13-znakowe nazwiska trzymają się ≥12,2px
-       * (podłoga czytelności 12px) — nic nie łamie się w środku słowa
-       * (pomiar r88, patrz scripts/r88_pomiar3.py) */
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+       * kolumny (minimum 108→94px).
+       * r89 (uwaga Tomka: „w 0.7.25 nie widzę tego zwężenia" — na telefonie
+       * ≤409px przy stałych 94px nic się nie zmienia, bo 4. kolumna wymaga
+       * ≥410px): minimum kolumny jest LICZONE POD SKŁAD — dopasujTekstKafli
+       * ustawia --kafel-min od najszerszego nazwiska listy (patrz app.js):
+       * krótkie składy dostają 4. kolumnę na każdym telefonie i 8. na
+       * desktopie, skład z szerokim 13-znakowym nazwiskiem zostaje przy
+       * 94px (= dokładnie zachowanie r88: 3 kolumny na 390px — ochrona
+       * czytelności, nie awarii). Domyślne 94px = fallback przed pierwszym
+       * pomiarem (i wersja dla no-JS). */
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--kafel-min, 94px), 1fr));
       gap: 6px; align-items: stretch;
     }
     .kafel {
@@ -933,7 +937,7 @@
        tam weryfikacja podpisu (Google) + aud (Client ID strony) + biała
        lista w arkuszu. Strona = frontend żyjący na GitHub Pages. -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="config.js?v=v0.7.25"></script>
-  <script src="app.js?v=v0.7.25"></script>
+  <script src="config.js?v=v0.7.26"></script>
+  <script src="app.js?v=v0.7.26"></script>
 </body>
 </html>
