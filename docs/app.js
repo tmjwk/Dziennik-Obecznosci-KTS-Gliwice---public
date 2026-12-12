@@ -871,7 +871,7 @@
 
 'use strict';
 
-var WERSJA_UI = 'v0.7.27';
+var WERSJA_UI = 'v0.7.28';
 
 /* r55 (wybór Tomka z r54, karta 3 — Ionicons, ionicons.com, licencja
  * MIT): ikonki UI jako SVG INLINE zamiast emoji — rysują się identycznie
@@ -1495,7 +1495,7 @@ function renderuj() {
       (S.stan.pustaLista
         ? '<p>Biała lista jest jeszcze pusta. Właściciel musi dodać adresy e-mail w zakładce <b>Biala_lista</b> w arkuszu.</p>'
         : '<p>Konto <b>' + esc(S.stan.email || '(nieznane)') + '</b> nie ma dostępu do dziennika.</p>' +
-          '<p>Poproś właściciela klubu o dodanie Twojego adresu do białej listy (zakładka <b>Biala_lista</b> w arkuszu) — potem odśwież tę stronę.</p>') +
+          '<p>Poproś o uprawnienie — potem odśwież tę stronę.</p>') +
       '<button class="link-tryb" onclick="wyloguj()">Zaloguj się jako ktoś inny</button>' +
       '<p style="font-size:.8rem">' + WERSJA_UI + '</p>' +
       '</div>';
